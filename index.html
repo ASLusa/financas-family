@@ -39,6 +39,8 @@ nav button.on{color:var(--acc)}
 .bar>i{display:block;height:100%;background:var(--acc);border-radius:6px}
 .cat{margin:12px 0}
 .cat .top{display:flex;justify-content:space-between;font-size:15px}
+.cat summary{list-style:none;cursor:pointer}.cat summary::-webkit-details-marker{display:none}
+.cat .detalhe{margin:6px 0 4px 10px;padding-left:10px;border-left:2px solid var(--line);font-size:14px}
 .item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .item:first-child{border-top:0}
 .item .d{flex:1;min-width:0}
@@ -114,6 +116,7 @@ nav button.on{color:var(--acc)}
       </div>
       <div class="card">
         <h2>Por categoria</h2>
+        <p class="muted" style="margin:-6px 0 6px">Toque numa categoria para ver o que entrou nela.</p>
         <div id="pCats" class="muted">Nada lançado neste mês.</div>
       </div>
       <div class="card">
@@ -382,9 +385,16 @@ function desenharPainel(itens, area){
   const cats = Object.entries(porCat).sort((a,b) =>
     (CATEGORIAS_ENTRADA.includes(b[0]) - CATEGORIAS_ENTRADA.includes(a[0])) || b[1]-a[1]);
   const maior = cats.length ? cats[0][1] : 1;
-  $("pCats").innerHTML = cats.length ? cats.map(([c,v]) => `
-    <div class="cat"><div class="top"><span>${esc(c)}</span><span>${CATEGORIAS_ENTRADA.includes(c) ? "+" : ""}${brl(v)}</span></div>
-    <div class="bar"><i style="width:${Math.max(3, Math.round(v/maior*100))}%${entradas > 0 && !CATEGORIAS_ENTRADA.includes(c) ? ";background:var(--warn)" : ""}"></i></div></div>`).join("")
+  const abertas = new Set([...$("pCats").querySelectorAll("details[open]")].map(d => d.dataset.cat));
+  $("pCats").innerHTML = cats.length ? cats.map(([c,v]) => {
+    const doCat = itens.filter(i => (i.categoria||"Outros") === c);
+    return `<details class="cat" data-cat="${esc(c)}" ${abertas.has(c) ? "open" : ""}><summary>
+    <div class="top"><span>${esc(c)} <span class="muted">(${doCat.length})</span></span><span>${CATEGORIAS_ENTRADA.includes(c) ? "+" : ""}${brl(v)}</span></div>
+    <div class="bar"><i style="width:${Math.max(3, Math.round(v/maior*100))}%${entradas > 0 && !CATEGORIAS_ENTRADA.includes(c) ? ";background:var(--warn)" : ""}"></i></div></summary>
+    <div class="detalhe">${doCat.map(i => `<div class="item"><div class="d"><b>${esc(i.descricao || i.categoria)}</b>
+      <span class="tag">${esc(i.data ? i.data.split("-").reverse().join("/") : "")}</span>${area === "geral" ? `<span class="tag">${esc(nomeArea(i.area))}</span>` : ""}</div>
+      <div class="v">${brl(i.valorCentavos||0)}</div></div>`).join("")}</div></details>`;
+  }).join("")
     : "Nada lançado neste mês.";
 
   const atual = $("pFiltro").value;
