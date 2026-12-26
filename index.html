@@ -105,7 +105,7 @@ nav button.on{color:var(--acc)}
         </div>
       </div>
       <div class="card">
-        <h2>Total do mês</h2>
+        <h2 id="pTitulo">Total do mês</h2>
         <div class="big" id="pTotal">R$ 0,00</div>
         <div class="muted" id="pQtd">Nenhum lançamento</div>
       </div>
@@ -122,7 +122,7 @@ nav button.on{color:var(--acc)}
     <!-- LANÇAR -->
     <section id="vLancar" class="hidden">
       <div class="card">
-        <h2>Novo gasto</h2>
+        <h2>Novo lançamento</h2>
         <form id="fLanc" autocomplete="off">
           <div class="row">
             <div><label for="lData">Data</label><input type="date" id="lData" required></div>
@@ -131,7 +131,7 @@ nav button.on{color:var(--acc)}
           <label for="lCat">Categoria</label><select id="lCat"></select>
           <label for="lDesc">Descrição</label><input type="text" id="lDesc" maxlength="120" placeholder="Ex.: mercado do sábado">
           <label for="lArea">Área</label><select id="lArea"></select>
-          <button type="submit" class="full" id="btnSalvar">Salvar gasto</button>
+          <button type="submit" class="full" id="btnSalvar">Salvar</button>
           <div id="lMsg"></div>
         </form>
       </div>
@@ -192,11 +192,16 @@ const AREAS = {
   "cartao":        "Cartão",
   "investimentos": "Investimentos",
   "mesada-pedro":  "Mesada do Pedro",
-  "mesada-sophia": "Mesada da Sophia"
+  "mesada-sophia": "Mesada da Sophia",
+  "conta-santander": "Conta Santander"
 };
 
 const CATEGORIAS = ["Mercado","Combustível","Farmácia","Contas da casa","Escola",
-  "Saúde","Lazer","Assinaturas","Vestuário","Mesada","Outros"];
+  "Saúde","Lazer","Assinaturas","Vestuário","Mesada","Carro","Impostos","Família","Outros"];
+
+/* Entradas (dinheiro que entra). O banco só guarda valores positivos:
+   o que diz se é entrada ou gasto é a categoria. */
+const CATEGORIAS_ENTRADA = ["Salário","Rendimentos","Outras entradas"];
 /* ====================================== */
 
 firebase.initializeApp(FIREBASE_CONFIG);
@@ -214,6 +219,7 @@ const show = (el, on) => el.classList.toggle("hidden", !on);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const brl = c => (c/100).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
 const nomeArea = a => AREAS[a] || a;
+const ehEntrada = i => CATEGORIAS_ENTRADA.includes(i.categoria);
 const hojeISO = () => { const d = new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 const msg = (el, texto, tipo) => { el.innerHTML = texto ? `<div class="msg ${tipo}">${esc(texto)}</div>` : ""; };
 
@@ -290,7 +296,8 @@ function montarSelects(){
   $("pArea").innerHTML = areas.map(a => `<option value="${esc(a)}">${esc(nomeArea(a))}</option>`).join("")
     || `<option value="">Nenhuma área liberada</option>`;
   $("lArea").innerHTML = editaveis.map(a => `<option value="${esc(a)}">${esc(nomeArea(a))}</option>`).join("");
-  $("lCat").innerHTML = CATEGORIAS.map(c => `<option>${esc(c)}</option>`).join("");
+  $("lCat").innerHTML = `<optgroup label="Gastos">${CATEGORIAS.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`
+    + `<optgroup label="Entradas">${CATEGORIAS_ENTRADA.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`;
   $("pMes").value = hojeISO().slice(0,7);
   $("lData").value = hojeISO();
   const podeLancar = editaveis.length > 0;
@@ -319,17 +326,26 @@ function carregarPainel(){
 }
 
 function desenharPainel(itens, area){
-  const total = itens.reduce((s,i) => s + (i.valorCentavos||0), 0);
-  $("pTotal").textContent = brl(total);
-  $("pQtd").textContent = itens.length ? `${itens.length} lançamento${itens.length>1?"s":""} em ${nomeArea(area)}` : "Nenhum lançamento";
+  const entradas = itens.filter(ehEntrada).reduce((s,i) => s + (i.valorCentavos||0), 0);
+  const saidas = itens.filter(i => !ehEntrada(i)).reduce((s,i) => s + (i.valorCentavos||0), 0);
+  const qtd = itens.length ? `${itens.length} lançamento${itens.length>1?"s":""} em ${nomeArea(area)}` : "Nenhum lançamento";
+  $("pTitulo").textContent = entradas > 0 ? "Saldo do mês (entradas − saídas)" : "Total do mês";
+  if (entradas > 0) {
+    $("pTotal").textContent = (entradas >= saidas ? "" : "−") + brl(Math.abs(entradas - saidas));
+    $("pQtd").textContent = `Entradas ${brl(entradas)} · Saídas ${brl(saidas)} · ${qtd}`;
+  } else {
+    $("pTotal").textContent = brl(saidas);
+    $("pQtd").textContent = qtd;
+  }
 
   const porCat = {};
   itens.forEach(i => porCat[i.categoria||"Outros"] = (porCat[i.categoria||"Outros"]||0) + (i.valorCentavos||0));
-  const cats = Object.entries(porCat).sort((a,b) => b[1]-a[1]);
+  const cats = Object.entries(porCat).sort((a,b) =>
+    (CATEGORIAS_ENTRADA.includes(b[0]) - CATEGORIAS_ENTRADA.includes(a[0])) || b[1]-a[1]);
   const maior = cats.length ? cats[0][1] : 1;
   $("pCats").innerHTML = cats.length ? cats.map(([c,v]) => `
-    <div class="cat"><div class="top"><span>${esc(c)}</span><span>${brl(v)}</span></div>
-    <div class="bar"><i style="width:${Math.max(3, Math.round(v/maior*100))}%"></i></div></div>`).join("")
+    <div class="cat"><div class="top"><span>${esc(c)}</span><span>${CATEGORIAS_ENTRADA.includes(c) ? "+" : ""}${brl(v)}</span></div>
+    <div class="bar"><i style="width:${Math.max(3, Math.round(v/maior*100))}%${entradas > 0 && !CATEGORIAS_ENTRADA.includes(c) ? ";background:var(--warn)" : ""}"></i></div></div>`).join("")
     : "Nada lançado neste mês.";
 
   const podeEditar = minhasPerms[area] === "editar";
@@ -337,7 +353,7 @@ function desenharPainel(itens, area){
     <div class="item">
       <div class="d"><b>${esc(i.descricao || i.categoria)}</b>
         <span class="tag">${esc(i.data ? i.data.split("-").reverse().join("/") : "")}</span><span class="tag">${esc(i.categoria)}</span></div>
-      <div class="v">${brl(i.valorCentavos||0)}</div>
+      <div class="v"${ehEntrada(i) ? ' style="color:var(--acc)"' : ""}>${ehEntrada(i) ? "+" : ""}${brl(i.valorCentavos||0)}</div>
       ${podeEditar ? `<button class="small danger" data-del="${esc(i.id)}">Apagar</button>` : ""}
     </div>`).join("") : "Nada lançado neste mês.";
   $("pLista").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {

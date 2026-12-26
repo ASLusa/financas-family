@@ -4,11 +4,13 @@ App de controle financeiro da família, em HTML único. Login com Google e dados
 
 ## O que já faz
 - Entrar com Google. Quem não foi cadastrado vê o próprio código de usuário, para mandar ao Alex.
-- Lançar gasto: data, valor, categoria, descrição e área (só nas áreas em que a pessoa pode editar).
+- Lançar gasto ou entrada: data, valor, categoria, descrição e área (só nas áreas em que a pessoa pode editar).
 - Painel do mês: total, total por categoria e lista de lançamentos, por área.
 - Pessoas (só o mestre): cadastrar pelo código e marcar, área por área, sem acesso, ver ou editar.
 
-Áreas desta versão: Casa, Cartão, Investimentos, Mesada do Pedro, Mesada da Sophia (lista `AREAS` no começo do script).
+Áreas desta versão: Casa, Cartão, Investimentos, Mesada do Pedro, Mesada da Sophia, Conta Santander (lista `AREAS` no começo do script).
+
+Entradas: o banco só guarda valores positivos, então o que separa entrada de gasto é a categoria. As categorias Salário, Rendimentos e Outras entradas (lista `CATEGORIAS_ENTRADA`) contam como entrada. Numa área com entradas, o painel mostra o saldo do mês (entradas menos saídas).
 
 ## Arquivos
 - `index.html`: o app inteiro.
