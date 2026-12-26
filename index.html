@@ -227,6 +227,9 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const brl = c => (c/100).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
 const nomeArea = a => AREAS[a] || a;
 const ehEntrada = i => CATEGORIAS_ENTRADA.includes(i.categoria);
+/* Lançamento manual = chave criada pelo app (push do Firebase, começa com "-").
+   Os importados de fatura ou extrato têm chave própria e não mostram o botão de apagar. */
+const ehManual = i => String(i.id || "").startsWith("-");
 const hojeISO = () => { const d = new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 const msg = (el, texto, tipo) => { el.innerHTML = texto ? `<div class="msg ${tipo}">${esc(texto)}</div>` : ""; };
 
@@ -441,10 +444,11 @@ function desenharLista(todos, area){
       <div class="d"><b>${esc(i.descricao || i.categoria)}</b>
         <span class="tag">${esc(i.data ? i.data.split("-").reverse().join("/") : "")}</span><span class="tag">${esc(i.categoria)}</span>${geral ? `<span class="tag">${esc(nomeArea(i.area))}</span>` : ""}</div>
       <div class="v"${ehEntrada(i) ? ' style="color:var(--acc)"' : ""}>${ehEntrada(i) ? "+" : ""}${brl(i.valorCentavos||0)}</div>
-      ${minhasPerms[i.area] === "editar" ? `<button class="small danger" data-del="${esc(i.id)}" data-area="${esc(i.area)}">Apagar</button>` : ""}
+      ${minhasPerms[i.area] === "editar" && ehManual(i) ? `<button class="small danger" data-del="${esc(i.id)}" data-area="${esc(i.area)}">Apagar</button>` : ""}
     </div>`).join("") : "Nada lançado neste mês.";
   $("pLista").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
-    if (!confirm("Apagar este lançamento? Não dá para desfazer.")) return;
+    const it = ultimos.itens.find(x => x.id === b.dataset.del && x.area === b.dataset.area) || {};
+    if (!confirm(`Apagar "${it.descricao || it.categoria || "lançamento"}" de ${brl(it.valorCentavos||0)}? Não dá para desfazer.`)) return;
     try { await base.child(`areas/${b.dataset.area}/lancamentos/${b.dataset.del}`).remove(); }
     catch (e) { alert("Não deu para apagar: sem permissão."); }
   });

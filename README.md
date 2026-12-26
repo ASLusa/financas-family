@@ -14,6 +14,8 @@ Entradas: o banco só guarda valores positivos, então o que separa entrada de g
 
 Visão geral: no painel, a opção "Visão geral (todas as áreas)" soma todas as áreas que a pessoa vê. Mostra entradas, saídas de cada área, gastos do cartão pelo mês da fatura e o resultado do mês. O débito da fatura na conta não é lançado, para o cartão não contar duas vezes. Se o mês não tem fatura lançada, o painel avisa. A lista de lançamentos pode ser filtrada por categoria.
 
+Apagar: só os lançamentos feitos à mão no app mostram o botão, e ele pede confirmação com a descrição e o valor. Os importados de fatura ou extrato não podem ser apagados pelo app.
+
 Saldo real da conta: gravado à mão em `areas/{area}/saldo` = `{valorCentavos, data}`, a partir do extrato. Ele não é calculado pelos lançamentos.
 
 ## Arquivos
