@@ -1,0 +1,38 @@
+# Finanças da Família — primeira versão
+
+App de controle financeiro da família, em HTML único. Login com Google e dados no Realtime Database do projeto Firebase do Quest Family (`quest-family-ba2e2`).
+
+## O que já faz
+- Entrar com Google. Quem não foi cadastrado vê o próprio código de usuário, para mandar ao Alex.
+- Lançar gasto: data, valor, categoria, descrição e área (só nas áreas em que a pessoa pode editar).
+- Painel do mês: total, total por categoria e lista de lançamentos, por área.
+- Pessoas (só o mestre): cadastrar pelo código e marcar, área por área, sem acesso, ver ou editar.
+
+Áreas desta versão: Casa, Cartão, Investimentos, Mesada do Pedro, Mesada da Sophia (lista `AREAS` no começo do script).
+
+## Arquivos
+- `index.html`: o app inteiro.
+- `regras-database.json`: as regras que devem estar publicadas, com duas adições sugeridas (índice por data e checagem do formato de cada lançamento). As adições não mudam quem vê o quê.
+- `LEIA-ME.md`: este arquivo.
+
+## O que falta, na ordem
+1. **Conferir a configuração do Firebase.** O bloco `FIREBASE_CONFIG` foi copiado do Quest Family v36. Confira em Firebase > Configurações do projeto > Seus apps.
+2. **Comparar as regras.** Abra Realtime Database > Regras e compare com `regras-database.json`. Se quiser as duas adições, cole o arquivo e publique.
+3. **Criar o repositório e publicar no GitHub Pages.** Só com o seu sim.
+4. **Liberar o endereço no login.** Authentication > Configurações > Domínios autorizados > Adicionar `SEU-USUARIO.github.io`. Sem isso o botão do Google dá erro.
+5. **Primeiro login do Alex.** Abra o app publicado, entre com Google e copie o código que aparece.
+6. **Marcar o Alex como mestre**, à mão, no Realtime Database > Dados:
+   - `familias/lusa/mestre` = o seu código
+   - `familias/lusa/membros/SEU-CODIGO/nome` = `Alex`
+
+   O mestre também precisa estar em `membros`, porque as regras só deixam membros lerem quem é o mestre. Se mudar `lusa`, mude `FAMILIA_ID` no `index.html` também.
+7. **Recarregar o app.** Aparece a aba Pessoas. A Indiara e os filhos entram uma vez, mandam o código, e você cadastra e libera as áreas.
+
+## Para testar antes de publicar
+O login do Google não funciona abrindo o arquivo direto no navegador. Para testar no PC, sirva a pasta em `localhost` (por exemplo, a extensão Live Server do VS Code). `localhost` já vem liberado no Firebase.
+
+## Cuidados
+- Nada de número de conta, cartão, CPF ou senha no banco nem no código.
+- O repositório do GitHub Pages gratuito é público: o código fica visível, os dados não.
+- O HTML antigo do Quest Family não funciona mais com estas regras; os dados antigos continuam no banco.
+- Tetos por categoria e o que a Indiara vê ficam para a próxima etapa.

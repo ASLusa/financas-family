@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<meta name="theme-color" content="#0f1720">
+<title>Finanças da Família</title>
+<style>
+:root{
+  --bg:#0f1720; --card:#17212c; --card2:#1e2a37; --line:#2a3846;
+  --txt:#e6edf3; --muted:#93a4b5; --acc:#3fb68b; --acc2:#2d8f6c;
+  --warn:#e0a63a; --bad:#e0605a; --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;font-size:16px;line-height:1.4}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:12px}
+header h1{font-size:18px;font-weight:650;flex:1}
+header .who{font-size:13px;color:var(--muted);text-align:right}
+main{max-width:720px;margin:0 auto;padding:16px 16px 96px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.card h2{font-size:15px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:0}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+button{cursor:pointer;border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:600;background:var(--acc);color:#06120d}
+button:active{background:var(--acc2)}
+button.sec{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+button.small{padding:6px 10px;font-size:13px;font-weight:500}
+button.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+button:disabled{opacity:.5}
+.full{width:100%;margin-top:14px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:transparent;color:var(--muted);border-radius:0;padding:14px 4px;font-size:14px;font-weight:500}
+nav button.on{color:var(--acc)}
+.big{font-size:34px;font-weight:700;letter-spacing:-.01em}
+.muted{color:var(--muted);font-size:14px}
+.bar{height:10px;background:var(--card2);border-radius:6px;overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;background:var(--acc);border-radius:6px}
+.cat{margin:12px 0}
+.cat .top{display:flex;justify-content:space-between;font-size:15px}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .d{flex:1;min-width:0}
+.item .d b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .v{font-weight:600;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;color:var(--muted);background:var(--card2);border-radius:6px;padding:1px 6px;margin-right:4px}
+.center{text-align:center}
+.login{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;padding:24px}
+.login h1{font-size:26px}
+.code{font-family:ui-monospace,Consolas,monospace;background:var(--card2);padding:10px;border-radius:8px;word-break:break-all;font-size:14px;user-select:all}
+.msg{padding:10px 12px;border-radius:10px;margin-top:10px;font-size:14px}
+.msg.ok{background:rgba(63,182,139,.15);color:var(--acc)}
+.msg.err{background:rgba(224,96,90,.15);color:var(--bad)}
+.perm{display:flex;align-items:center;gap:10px;margin:6px 0}
+.perm span{flex:1}
+.perm select{width:auto;flex:0 0 140px;padding:8px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- ======================================================================
+     Finanças da Família — primeira versão (MVP)
+     HTML único. Login Google + Realtime Database do projeto quest-family-ba2e2.
+     Estrutura no banco:
+       familias/{FAMILIA_ID}/mestre                      = uid do mestre
+       familias/{FAMILIA_ID}/membros/{uid}               = {nome, email}
+       familias/{FAMILIA_ID}/permissoes/{uid}/{area}     = 'ver' | 'editar'
+       familias/{FAMILIA_ID}/areas/{area}/lancamentos/{id} =
+           {data:'AAAA-MM-DD', valorCentavos:int, categoria, descricao, autor:uid, criadoEm:timestamp}
+     Nenhum dado financeiro fica neste arquivo. Quem decide o acesso são as
+     regras do banco, não este código.
+     ====================================================================== -->
+
+<div id="telaLogin" class="login hidden">
+  <h1>Finanças da Família</h1>
+  <p class="muted center">Entre com a sua conta Google.</p>
+  <button id="btnEntrar">Entrar com Google</button>
+  <div id="loginMsg"></div>
+</div>
+
+<div id="telaSemAcesso" class="login hidden">
+  <h1>Acesso ainda não liberado</h1>
+  <p class="muted center">Mande este código para o Alex liberar o seu acesso:</p>
+  <div class="code" id="meuUid"></div>
+  <button class="sec" id="btnCopiarUid">Copiar código</button>
+  <p class="muted center" id="semAcessoEmail"></p>
+  <button class="sec" id="btnSair1">Sair</button>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <h1>Finanças da Família</h1>
+    <div class="who"><div id="quem"></div><a href="#" id="btnSair2" style="color:var(--muted)">sair</a></div>
+  </header>
+
+  <main>
+    <!-- PAINEL -->
+    <section id="vPainel">
+      <div class="card">
+        <div class="row">
+          <div><label for="pMes">Mês</label><input type="month" id="pMes"></div>
+          <div><label for="pArea">Área</label><select id="pArea"></select></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Total do mês</h2>
+        <div class="big" id="pTotal">R$ 0,00</div>
+        <div class="muted" id="pQtd">Nenhum lançamento</div>
+      </div>
+      <div class="card">
+        <h2>Por categoria</h2>
+        <div id="pCats" class="muted">Nada lançado neste mês.</div>
+      </div>
+      <div class="card">
+        <h2>Lançamentos</h2>
+        <div id="pLista" class="muted">Nada lançado neste mês.</div>
+      </div>
+    </section>
+
+    <!-- LANÇAR -->
+    <section id="vLancar" class="hidden">
+      <div class="card">
+        <h2>Novo gasto</h2>
+        <form id="fLanc" autocomplete="off">
+          <div class="row">
+            <div><label for="lData">Data</label><input type="date" id="lData" required></div>
+            <div><label for="lValor">Valor (R$)</label><input type="text" id="lValor" inputmode="decimal" placeholder="0,00" required></div>
+          </div>
+          <label for="lCat">Categoria</label><select id="lCat"></select>
+          <label for="lDesc">Descrição</label><input type="text" id="lDesc" maxlength="120" placeholder="Ex.: mercado do sábado">
+          <label for="lArea">Área</label><select id="lArea"></select>
+          <button type="submit" class="full" id="btnSalvar">Salvar gasto</button>
+          <div id="lMsg"></div>
+        </form>
+      </div>
+      <p class="muted center" id="lSemEditar"></p>
+    </section>
+
+    <!-- PESSOAS (só mestre) -->
+    <section id="vPessoas" class="hidden">
+      <div class="card">
+        <h2>Cadastrar pessoa</h2>
+        <p class="muted">A pessoa entra uma vez no app, vê o código dela e manda para você.</p>
+        <label for="nUid">Código da pessoa</label><input type="text" id="nUid" placeholder="código de usuário">
+        <div class="row">
+          <div><label for="nNome">Nome</label><input type="text" id="nNome" maxlength="40"></div>
+          <div><label for="nEmail">E-mail (opcional)</label><input type="email" id="nEmail"></div>
+        </div>
+        <button class="full" id="btnAddPessoa">Cadastrar</button>
+        <div id="nMsg"></div>
+      </div>
+      <div id="listaPessoas"></div>
+    </section>
+  </main>
+
+  <nav>
+    <button data-v="vPainel" class="on">Painel</button>
+    <button data-v="vLancar">Lançar</button>
+    <button data-v="vPessoas" id="navPessoas" class="hidden">Pessoas</button>
+  </nav>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script>
+"use strict";
+
+/* ============ CONFIGURAÇÃO ============
+   Configuração pública do Firebase, copiada do HTML do Quest Family (v36).
+   Ela é pública por natureza: não dá acesso a nada sem as regras.
+   Confira em: Firebase > Configurações do projeto > Seus apps. */
+const FIREBASE_CONFIG = {
+  apiKey:            "AIzaSyAkj_Kq97DpdlHw2GrawM4ZY_Ovd9WFU88",
+  authDomain:        "quest-family-ba2e2.firebaseapp.com",
+  databaseURL:       "https://quest-family-ba2e2-default-rtdb.firebaseio.com",
+  projectId:         "quest-family-ba2e2",
+  storageBucket:     "quest-family-ba2e2.firebasestorage.app",
+  messagingSenderId: "80227498217",
+  appId:             "1:80227498217:web:76e378c4e1300fd6e61878"
+};
+
+/* Nome do nó da família no banco. Tem que ser o mesmo usado ao gravar
+   o mestre à mão no painel do Firebase (veja o LEIA-ME). */
+const FAMILIA_ID = "lusa";
+
+/* Áreas do app. A chave vai para o banco (sem acento nem espaço). */
+const AREAS = {
+  "casa":          "Casa",
+  "cartao":        "Cartão",
+  "investimentos": "Investimentos",
+  "mesada-pedro":  "Mesada do Pedro",
+  "mesada-sophia": "Mesada da Sophia"
+};
+
+const CATEGORIAS = ["Mercado","Combustível","Farmácia","Contas da casa","Escola",
+  "Saúde","Lazer","Assinaturas","Vestuário","Mesada","Outros"];
+/* ====================================== */
+
+firebase.initializeApp(FIREBASE_CONFIG);
+const auth = firebase.auth();
+const db = firebase.database();
+const base = db.ref("familias/" + FAMILIA_ID);
+
+let eu = null;           // usuário logado
+let souMestre = false;
+let minhasPerms = {};    // {area: 'ver'|'editar'} (para o mestre: todas = 'editar')
+let ouvinte = null;      // listener do painel
+
+const $ = id => document.getElementById(id);
+const show = (el, on) => el.classList.toggle("hidden", !on);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brl = c => (c/100).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
+const nomeArea = a => AREAS[a] || a;
+const hojeISO = () => { const d = new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const msg = (el, texto, tipo) => { el.innerHTML = texto ? `<div class="msg ${tipo}">${esc(texto)}</div>` : ""; };
+
+function tela(qual){
+  show($("telaLogin"), qual==="login");
+  show($("telaSemAcesso"), qual==="sem");
+  show($("app"), qual==="app");
+}
+
+/* ---------- LOGIN ---------- */
+$("btnEntrar").onclick = async () => {
+  const prov = new firebase.auth.GoogleAuthProvider();
+  prov.setCustomParameters({prompt:"select_account"});
+  try {
+    await auth.signInWithPopup(prov);
+  } catch (e) {
+    if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") {
+      await auth.signInWithRedirect(prov);
+    } else if (e.code === "auth/unauthorized-domain") {
+      msg($("loginMsg"), "Este endereço ainda não está liberado no login do Firebase (Authentication > Configurações > Domínios autorizados).", "err");
+    } else if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") {
+      msg($("loginMsg"), "Não deu para entrar: " + e.message, "err");
+    }
+  }
+};
+const sair = e => { if (e) e.preventDefault(); auth.signOut(); };
+$("btnSair1").onclick = sair; $("btnSair2").onclick = sair;
+$("btnCopiarUid").onclick = () => navigator.clipboard && navigator.clipboard.writeText(eu.uid);
+
+auth.onAuthStateChanged(async user => {
+  if (ouvinte) { ouvinte.off(); ouvinte = null; }
+  eu = user;
+  if (!user) { tela("login"); return; }
+
+  // Quem é membro consegue ler "mestre"; quem não é recebe permissão negada.
+  let mestreUid = null;
+  try {
+    mestreUid = (await base.child("mestre").get()).val();
+  } catch (e) {
+    $("meuUid").textContent = user.uid;
+    $("semAcessoEmail").textContent = user.email ? "Conta: " + user.email : "";
+    tela("sem");
+    return;
+  }
+  souMestre = mestreUid === user.uid;
+
+  if (souMestre) {
+    minhasPerms = {};
+    Object.keys(AREAS).forEach(a => minhasPerms[a] = "editar");
+  } else {
+    try { minhasPerms = (await base.child("permissoes/" + user.uid).get()).val() || {}; }
+    catch (e) { minhasPerms = {}; }
+  }
+
+  $("quem").textContent = (user.displayName || user.email || "") + (souMestre ? " · mestre" : "");
+  show($("navPessoas"), souMestre);
+  montarSelects();
+  tela("app");
+  abrir("vPainel");
+  if (souMestre) carregarPessoas();
+});
+
+/* ---------- NAVEGAÇÃO ---------- */
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => abrir(b.dataset.v));
+function abrir(v){
+  ["vPainel","vLancar","vPessoas"].forEach(id => show($(id), id===v));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v===v));
+  if (v==="vPainel") carregarPainel();
+}
+
+function montarSelects(){
+  const areas = Object.keys(minhasPerms);
+  const editaveis = areas.filter(a => minhasPerms[a] === "editar");
+  $("pArea").innerHTML = areas.map(a => `<option value="${esc(a)}">${esc(nomeArea(a))}</option>`).join("")
+    || `<option value="">Nenhuma área liberada</option>`;
+  $("lArea").innerHTML = editaveis.map(a => `<option value="${esc(a)}">${esc(nomeArea(a))}</option>`).join("");
+  $("lCat").innerHTML = CATEGORIAS.map(c => `<option>${esc(c)}</option>`).join("");
+  $("pMes").value = hojeISO().slice(0,7);
+  $("lData").value = hojeISO();
+  const podeLancar = editaveis.length > 0;
+  show($("fLanc"), podeLancar);
+  $("lSemEditar").textContent = podeLancar ? "" : "Você ainda não pode lançar em nenhuma área. Peça ao Alex para liberar.";
+}
+
+/* ---------- PAINEL DO MÊS ---------- */
+$("pMes").onchange = carregarPainel;
+$("pArea").onchange = carregarPainel;
+
+function carregarPainel(){
+  if (ouvinte) { ouvinte.off(); ouvinte = null; }
+  const area = $("pArea").value, mes = $("pMes").value;
+  if (!area || !mes) { desenharPainel([], area); return; }
+  ouvinte = base.child("areas/" + area + "/lancamentos")
+    .orderByChild("data").startAt(mes + "-01").endAt(mes + "-31");
+  ouvinte.on("value",
+    snap => {
+      const itens = [];
+      snap.forEach(c => { itens.push(Object.assign({id:c.key}, c.val())); });
+      itens.sort((a,b) => (b.data||"").localeCompare(a.data||"") || (b.criadoEm||0)-(a.criadoEm||0));
+      desenharPainel(itens, area);
+    },
+    err => { $("pLista").innerHTML = `<div class="msg err">Sem permissão para ler esta área.</div>`; });
+}
+
+function desenharPainel(itens, area){
+  const total = itens.reduce((s,i) => s + (i.valorCentavos||0), 0);
+  $("pTotal").textContent = brl(total);
+  $("pQtd").textContent = itens.length ? `${itens.length} lançamento${itens.length>1?"s":""} em ${nomeArea(area)}` : "Nenhum lançamento";
+
+  const porCat = {};
+  itens.forEach(i => porCat[i.categoria||"Outros"] = (porCat[i.categoria||"Outros"]||0) + (i.valorCentavos||0));
+  const cats = Object.entries(porCat).sort((a,b) => b[1]-a[1]);
+  const maior = cats.length ? cats[0][1] : 1;
+  $("pCats").innerHTML = cats.length ? cats.map(([c,v]) => `
+    <div class="cat"><div class="top"><span>${esc(c)}</span><span>${brl(v)}</span></div>
+    <div class="bar"><i style="width:${Math.max(3, Math.round(v/maior*100))}%"></i></div></div>`).join("")
+    : "Nada lançado neste mês.";
+
+  const podeEditar = minhasPerms[area] === "editar";
+  $("pLista").innerHTML = itens.length ? itens.map(i => `
+    <div class="item">
+      <div class="d"><b>${esc(i.descricao || i.categoria)}</b>
+        <span class="tag">${esc(i.data ? i.data.split("-").reverse().join("/") : "")}</span><span class="tag">${esc(i.categoria)}</span></div>
+      <div class="v">${brl(i.valorCentavos||0)}</div>
+      ${podeEditar ? `<button class="small danger" data-del="${esc(i.id)}">Apagar</button>` : ""}
+    </div>`).join("") : "Nada lançado neste mês.";
+  $("pLista").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    if (!confirm("Apagar este lançamento? Não dá para desfazer.")) return;
+    try { await base.child(`areas/${area}/lancamentos/${b.dataset.del}`).remove(); }
+    catch (e) { alert("Não deu para apagar: sem permissão."); }
+  });
+}
+
+/* ---------- LANÇAR GASTO ---------- */
+function lerValor(txt){
+  // aceita "1.234,56", "1234,56", "1234.56", "45"
+  let t = String(txt).trim().replace(/\s|R\$/g, "");
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  const n = Number(t);
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
+}
+
+$("fLanc").onsubmit = async ev => {
+  ev.preventDefault();
+  const centavos = lerValor($("lValor").value);
+  const area = $("lArea").value;
+  if (!centavos) { msg($("lMsg"), "Confira o valor.", "err"); return; }
+  if (!area) { msg($("lMsg"), "Escolha uma área.", "err"); return; }
+  const novo = {
+    data: $("lData").value,
+    valorCentavos: centavos,
+    categoria: $("lCat").value,
+    descricao: $("lDesc").value.trim().slice(0,120),
+    autor: eu.uid,
+    criadoEm: firebase.database.ServerValue.TIMESTAMP
+  };
+  $("btnSalvar").disabled = true;
+  try {
+    await base.child("areas/" + area + "/lancamentos").push(novo);
+    msg($("lMsg"), `Salvo: ${brl(centavos)} em ${nomeArea(area)}.`, "ok");
+    $("lValor").value = ""; $("lDesc").value = "";
+  } catch (e) {
+    msg($("lMsg"), "Não deu para salvar: sem permissão para editar esta área.", "err");
+  } finally { $("btnSalvar").disabled = false; }
+};
+
+/* ---------- PESSOAS (mestre) ---------- */
+$("btnAddPessoa").onclick = async () => {
+  const uid = $("nUid").value.trim(), nome = $("nNome").value.trim();
+  if (!/^[A-Za-z0-9]{20,40}$/.test(uid)) { msg($("nMsg"), "Código inválido. Copie o código que aparece para a pessoa.", "err"); return; }
+  if (!nome) { msg($("nMsg"), "Informe o nome.", "err"); return; }
+  try {
+    await base.child("membros/" + uid).set({nome, email: $("nEmail").value.trim()});
+    msg($("nMsg"), nome + " foi cadastrado. Agora escolha as áreas abaixo.", "ok");
+    $("nUid").value = $("nNome").value = $("nEmail").value = "";
+    carregarPessoas();
+  } catch (e) { msg($("nMsg"), "Não deu para cadastrar: " + e.message, "err"); }
+};
+
+async function carregarPessoas(){
+  const [mSnap, pSnap] = await Promise.all([base.child("membros").get(), base.child("permissoes").get()]);
+  const membros = mSnap.val() || {}, perms = pSnap.val() || {};
+  const html = Object.entries(membros).map(([uid, m]) => {
+    const mestre = uid === eu.uid;
+    const linhas = Object.keys(AREAS).map(a => {
+      const atual = (perms[uid] || {})[a] || "";
+      return `<div class="perm"><span>${esc(nomeArea(a))}</span>
+        <select data-uid="${esc(uid)}" data-area="${esc(a)}" ${mestre ? "disabled" : ""}>
+          <option value="" ${atual===""?"selected":""}>Sem acesso</option>
+          <option value="ver" ${atual==="ver"?"selected":""}>Ver</option>
+          <option value="editar" ${atual==="editar"||mestre?"selected":""}>Editar</option>
+        </select></div>`;
+    }).join("");
+    return `<div class="card"><h2>${esc(m.nome || "Sem nome")}${mestre ? " · mestre" : ""}</h2>
+      <div class="muted">${esc(m.email || "")}</div>${linhas}
+      ${mestre ? "" : `<button class="small danger" style="margin-top:10px" data-rm="${esc(uid)}">Remover pessoa</button>`}</div>`;
+  }).join("");
+  $("listaPessoas").innerHTML = html;
+
+  $("listaPessoas").querySelectorAll("select[data-uid]").forEach(s => s.onchange = async () => {
+    const ref = base.child(`permissoes/${s.dataset.uid}/${s.dataset.area}`);
+    try { s.value ? await ref.set(s.value) : await ref.remove(); }
+    catch (e) { alert("Não deu para mudar a permissão."); carregarPessoas(); }
+  });
+  $("listaPessoas").querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => {
+    if (!confirm("Remover esta pessoa e todas as permissões dela?")) return;
+    await base.child("permissoes/" + b.dataset.rm).remove();
+    await base.child("membros/" + b.dataset.rm).remove();
+    carregarPessoas();
+  });
+}
+
+</script>
+</body>
+</html>
