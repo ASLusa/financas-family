@@ -12,6 +12,10 @@ App de controle financeiro da família, em HTML único. Login com Google e dados
 
 Entradas: o banco só guarda valores positivos, então o que separa entrada de gasto é a categoria. As categorias Salário, Rendimentos e Outras entradas (lista `CATEGORIAS_ENTRADA`) contam como entrada. Numa área com entradas, o painel mostra o saldo do mês (entradas menos saídas).
 
+Visão geral: no painel, a opção "Visão geral (todas as áreas)" soma todas as áreas que a pessoa vê. Mostra entradas, saídas de cada área, gastos do cartão pelo mês da fatura e o resultado do mês. O débito da fatura na conta não é lançado, para o cartão não contar duas vezes. Se o mês não tem fatura lançada, o painel avisa. A lista de lançamentos pode ser filtrada por categoria.
+
+Saldo real da conta: gravado à mão em `areas/{area}/saldo` = `{valorCentavos, data}`, a partir do extrato. Ele não é calculado pelos lançamentos.
+
 ## Arquivos
 - `index.html`: o app inteiro.
 - `regras-database.json`: as regras que devem estar publicadas, com duas adições sugeridas (índice por data e checagem do formato de cada lançamento). As adições não mudam quem vê o quê.

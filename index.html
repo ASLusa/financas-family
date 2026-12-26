@@ -55,6 +55,8 @@ nav button.on{color:var(--acc)}
 .perm{display:flex;align-items:center;gap:10px;margin:6px 0}
 .perm span{flex:1}
 .perm select{width:auto;flex:0 0 140px;padding:8px}
+.linha{display:flex;justify-content:space-between;font-size:15px;padding:4px 0}
+.aviso{background:rgba(224,166,58,.15);color:var(--warn);padding:10px 12px;border-radius:10px;margin-top:10px;font-size:14px}
 .hidden{display:none!important}
 </style>
 </head>
@@ -108,6 +110,7 @@ nav button.on{color:var(--acc)}
         <h2 id="pTitulo">Total do mês</h2>
         <div class="big" id="pTotal">R$ 0,00</div>
         <div class="muted" id="pQtd">Nenhum lançamento</div>
+        <div id="pGeral"></div>
       </div>
       <div class="card">
         <h2>Por categoria</h2>
@@ -115,6 +118,7 @@ nav button.on{color:var(--acc)}
       </div>
       <div class="card">
         <h2>Lançamentos</h2>
+        <select id="pFiltro" style="margin-bottom:8px"><option value="">Todas as categorias</option></select>
         <div id="pLista" class="muted">Nada lançado neste mês.</div>
       </div>
     </section>
@@ -293,7 +297,8 @@ function abrir(v){
 function montarSelects(){
   const areas = Object.keys(minhasPerms);
   const editaveis = areas.filter(a => minhasPerms[a] === "editar");
-  $("pArea").innerHTML = areas.map(a => `<option value="${esc(a)}">${esc(nomeArea(a))}</option>`).join("")
+  $("pArea").innerHTML = (areas.length > 1 ? `<option value="geral">Visão geral (todas as áreas)</option>` : "")
+    + areas.map(a => `<option value="${esc(a)}">${esc(nomeArea(a))}</option>`).join("")
     || `<option value="">Nenhuma área liberada</option>`;
   $("lArea").innerHTML = editaveis.map(a => `<option value="${esc(a)}">${esc(nomeArea(a))}</option>`).join("");
   $("lCat").innerHTML = `<optgroup label="Gastos">${CATEGORIAS.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`
@@ -309,16 +314,46 @@ function montarSelects(){
 $("pMes").onchange = carregarPainel;
 $("pArea").onchange = carregarPainel;
 
+/* Saldo real da conta: gravado à mão em areas/{area}/saldo = {valorCentavos, data}
+   (vem do extrato; não é calculado pelos lançamentos). */
+let saldos = {};
+let ouvintesGeral = [];
+let ultimos = {itens: [], area: ""};
+$("pFiltro").onchange = () => desenharLista(ultimos.itens, ultimos.area);
+
 function carregarPainel(){
   if (ouvinte) { ouvinte.off(); ouvinte = null; }
+  ouvintesGeral.forEach(o => o.off()); ouvintesGeral = [];
   const area = $("pArea").value, mes = $("pMes").value;
+  $("pFiltro").value = "";
   if (!area || !mes) { desenharPainel([], area); return; }
+  const areasLer = area === "geral" ? Object.keys(minhasPerms) : [area];
+  areasLer.forEach(a => base.child("areas/" + a + "/saldo").get()
+    .then(sn => { if (sn.exists()) { saldos[a] = sn.val(); redesenhar(); } }).catch(() => {}));
+  if (area === "geral") {
+    const porArea = {};
+    const redesenharGeral = () => {
+      const itens = [].concat(...Object.values(porArea));
+      itens.sort((a,b) => (b.data||"").localeCompare(a.data||"") || (b.criadoEm||0)-(a.criadoEm||0));
+      desenharPainel(itens, "geral");
+    };
+    areasLer.forEach(a => {
+      const q = base.child("areas/" + a + "/lancamentos").orderByChild("data").startAt(mes + "-01").endAt(mes + "-31");
+      ouvintesGeral.push(q);
+      q.on("value", snap => {
+        porArea[a] = [];
+        snap.forEach(c => { porArea[a].push(Object.assign({id:c.key, area:a}, c.val())); });
+        redesenharGeral();
+      }, () => { porArea[a] = []; redesenharGeral(); });
+    });
+    return;
+  }
   ouvinte = base.child("areas/" + area + "/lancamentos")
     .orderByChild("data").startAt(mes + "-01").endAt(mes + "-31");
   ouvinte.on("value",
     snap => {
       const itens = [];
-      snap.forEach(c => { itens.push(Object.assign({id:c.key}, c.val())); });
+      snap.forEach(c => { itens.push(Object.assign({id:c.key, area}, c.val())); });
       itens.sort((a,b) => (b.data||"").localeCompare(a.data||"") || (b.criadoEm||0)-(a.criadoEm||0));
       desenharPainel(itens, area);
     },
@@ -328,9 +363,13 @@ function carregarPainel(){
 function desenharPainel(itens, area){
   const entradas = itens.filter(ehEntrada).reduce((s,i) => s + (i.valorCentavos||0), 0);
   const saidas = itens.filter(i => !ehEntrada(i)).reduce((s,i) => s + (i.valorCentavos||0), 0);
-  const qtd = itens.length ? `${itens.length} lançamento${itens.length>1?"s":""} em ${nomeArea(area)}` : "Nenhum lançamento";
-  $("pTitulo").textContent = entradas > 0 ? "Saldo do mês (entradas − saídas)" : "Total do mês";
-  if (entradas > 0) {
+  ultimos = {itens, area};
+  const geral = area === "geral";
+  const qtd = itens.length ? `${itens.length} lançamento${itens.length>1?"s":""} em ${geral ? "todas as áreas" : nomeArea(area)}` : "Nenhum lançamento";
+  $("pTitulo").textContent = geral ? "Resultado do mês (entradas − todas as saídas)"
+    : entradas > 0 ? "Saldo do mês (entradas − saídas)" : "Total do mês";
+  desenharResumoGeral(itens, area);
+  if (entradas > 0 || geral) {
     $("pTotal").textContent = (entradas >= saidas ? "" : "−") + brl(Math.abs(entradas - saidas));
     $("pQtd").textContent = `Entradas ${brl(entradas)} · Saídas ${brl(saidas)} · ${qtd}`;
   } else {
@@ -348,17 +387,55 @@ function desenharPainel(itens, area){
     <div class="bar"><i style="width:${Math.max(3, Math.round(v/maior*100))}%${entradas > 0 && !CATEGORIAS_ENTRADA.includes(c) ? ";background:var(--warn)" : ""}"></i></div></div>`).join("")
     : "Nada lançado neste mês.";
 
-  const podeEditar = minhasPerms[area] === "editar";
+  const atual = $("pFiltro").value;
+  $("pFiltro").innerHTML = `<option value="">Todas as categorias</option>`
+    + cats.map(([c]) => `<option ${c===atual?"selected":""}>${esc(c)}</option>`).join("");
+  desenharLista(itens, area);
+}
+
+function redesenhar(){ if (ultimos.area) desenharResumoGeral(ultimos.itens, ultimos.area); }
+
+function desenharResumoGeral(itens, area){
+  const geral = area === "geral";
+  const soma = f => itens.filter(f).reduce((s,i) => s + (i.valorCentavos||0), 0);
+  let html = "";
+  if (geral) {
+    const temCartao = itens.some(i => i.area === "cartao");
+    const temOutros = itens.some(i => i.area !== "cartao");
+    html += `<div style="margin-top:12px">`
+      + `<div class="linha"><span>Entradas</span><span style="color:var(--acc)">+${brl(soma(ehEntrada))}</span></div>`;
+    const areasSaida = [...new Set(itens.filter(i => !ehEntrada(i)).map(i => i.area))];
+    areasSaida.forEach(a => html += `<div class="linha"><span>${a === "cartao" ? "Gastos do cartão (pela fatura do mês)" : "Saídas · " + esc(nomeArea(a))}</span>`
+      + `<span>−${brl(soma(i => i.area === a && !ehEntrada(i)))}</span></div>`);
+    html += `</div>`;
+    if (temCartao) html += `<div class="muted" style="margin-top:6px">O débito da fatura na conta não entra, para o cartão não contar duas vezes.</div>`;
+    if (temOutros && !temCartao && minhasPerms["cartao"])
+      html += `<div class="aviso">A fatura do cartão deste mês ainda não foi lançada, então o resultado está sem os gastos do cartão.</div>`;
+  }
+  const contas = (geral ? Object.keys(minhasPerms) : [area]).filter(a => saldos[a]);
+  contas.forEach(a => {
+    const sd = saldos[a];
+    html += `<div class="linha" style="margin-top:8px;border-top:1px solid var(--line);padding-top:10px">`
+      + `<span>Saldo real · ${esc(nomeArea(a))} em ${esc(String(sd.data||"").split("-").reverse().join("/"))}</span>`
+      + `<b>${brl(sd.valorCentavos||0)}</b></div>`;
+  });
+  $("pGeral").innerHTML = html;
+}
+
+function desenharLista(todos, area){
+  const filtro = $("pFiltro").value;
+  const itens = filtro ? todos.filter(i => (i.categoria||"Outros") === filtro) : todos;
+  const geral = area === "geral";
   $("pLista").innerHTML = itens.length ? itens.map(i => `
     <div class="item">
       <div class="d"><b>${esc(i.descricao || i.categoria)}</b>
-        <span class="tag">${esc(i.data ? i.data.split("-").reverse().join("/") : "")}</span><span class="tag">${esc(i.categoria)}</span></div>
+        <span class="tag">${esc(i.data ? i.data.split("-").reverse().join("/") : "")}</span><span class="tag">${esc(i.categoria)}</span>${geral ? `<span class="tag">${esc(nomeArea(i.area))}</span>` : ""}</div>
       <div class="v"${ehEntrada(i) ? ' style="color:var(--acc)"' : ""}>${ehEntrada(i) ? "+" : ""}${brl(i.valorCentavos||0)}</div>
-      ${podeEditar ? `<button class="small danger" data-del="${esc(i.id)}">Apagar</button>` : ""}
+      ${minhasPerms[i.area] === "editar" ? `<button class="small danger" data-del="${esc(i.id)}" data-area="${esc(i.area)}">Apagar</button>` : ""}
     </div>`).join("") : "Nada lançado neste mês.";
   $("pLista").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
     if (!confirm("Apagar este lançamento? Não dá para desfazer.")) return;
-    try { await base.child(`areas/${area}/lancamentos/${b.dataset.del}`).remove(); }
+    try { await base.child(`areas/${b.dataset.area}/lancamentos/${b.dataset.del}`).remove(); }
     catch (e) { alert("Não deu para apagar: sem permissão."); }
   });
 }
