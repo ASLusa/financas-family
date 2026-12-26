@@ -10,7 +10,7 @@ App de controle financeiro da família, em HTML único. Login com Google e dados
 
 Áreas desta versão: Casa, Cartão, Investimentos, Mesada do Pedro, Mesada da Sophia, Conta Santander (lista `AREAS` no começo do script).
 
-Entradas: o banco só guarda valores positivos, então o que separa entrada de gasto é a categoria. As categorias Salário, Rendimentos e Outras entradas (lista `CATEGORIAS_ENTRADA`) contam como entrada. Numa área com entradas, o painel mostra o saldo do mês (entradas menos saídas).
+Entradas: o banco só guarda valores positivos, então o que separa entrada de gasto é a categoria. As categorias Salário, Rendimentos, Outras entradas e Entradas extras (lista `CATEGORIAS_ENTRADA`) contam como entrada. Numa área com entradas, o painel mostra o saldo do mês (entradas menos saídas). Entradas extras (13º, férias, estornos, valores avulsos) aparecem à parte na Visão geral, com o resultado do mês sem elas.
 
 Visão geral: no painel, a opção "Visão geral (todas as áreas)" soma todas as áreas que a pessoa vê. Mostra entradas, saídas de cada área, gastos do cartão pelo mês da fatura e o resultado do mês. O débito da fatura na conta não é lançado, para o cartão não contar duas vezes. Se o mês não tem fatura lançada, o painel avisa. A lista de lançamentos pode ser filtrada por categoria.
 

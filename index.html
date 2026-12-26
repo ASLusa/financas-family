@@ -208,7 +208,10 @@ const CATEGORIAS = ["Mercado","Combustível","Farmácia","Contas da casa","Escol
 
 /* Entradas (dinheiro que entra). O banco só guarda valores positivos:
    o que diz se é entrada ou gasto é a categoria. */
-const CATEGORIAS_ENTRADA = ["Salário","Rendimentos","Outras entradas"];
+const CATEGORIAS_ENTRADA = ["Salário","Rendimentos","Outras entradas","Entradas extras"];
+/* Entradas que não se repetem todo mês (13º, férias, estornos, valores avulsos).
+   A Visão geral mostra o resultado do mês com e sem elas. */
+const CATEGORIAS_EXTRA = ["Entradas extras"];
 /* ====================================== */
 
 firebase.initializeApp(FIREBASE_CONFIG);
@@ -420,6 +423,12 @@ function desenharResumoGeral(itens, area){
     const areasSaida = [...new Set(itens.filter(i => !ehEntrada(i)).map(i => i.area))];
     areasSaida.forEach(a => html += `<div class="linha"><span>${a === "cartao" ? "Gastos do cartão (pela fatura do mês)" : "Saídas · " + esc(nomeArea(a))}</span>`
       + `<span>−${brl(soma(i => i.area === a && !ehEntrada(i)))}</span></div>`);
+    const extras = soma(i => CATEGORIAS_EXTRA.includes(i.categoria));
+    if (extras > 0) {
+      const sem = soma(i => ehEntrada(i) && !CATEGORIAS_EXTRA.includes(i.categoria)) - soma(i => !ehEntrada(i));
+      html += `<div class="linha" style="margin-top:6px;border-top:1px solid var(--line);padding-top:8px"><span>Entradas extras do mês (13º, férias, estornos…)</span><span style="color:var(--acc)">+${brl(extras)}</span></div>`
+        + `<div class="linha"><span>Resultado sem as entradas extras</span><b>${sem < 0 ? "−" : ""}${brl(Math.abs(sem))}</b></div>`;
+    }
     html += `</div>`;
     if (temCartao) html += `<div class="muted" style="margin-top:6px">O débito da fatura na conta não entra, para o cartão não contar duas vezes.</div>`;
     if (temOutros && !temCartao && minhasPerms["cartao"])
@@ -432,6 +441,7 @@ function desenharResumoGeral(itens, area){
       + `<span>Saldo real · ${esc(nomeArea(a))} em ${esc(String(sd.data||"").split("-").reverse().join("/"))}</span>`
       + `<b>${brl(sd.valorCentavos||0)}</b></div>`;
   });
+  if (contas.length) html += `<div class="muted" style="margin-top:4px">O saldo real é o que está no banco, acumulado dos meses anteriores. O resultado acima é só o deste mês.</div>`;
   $("pGeral").innerHTML = html;
 }
 
