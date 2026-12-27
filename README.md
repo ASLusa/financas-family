@@ -1,4 +1,4 @@
-# Finanças da Família — primeira versão
+# Finanças da Família
 
 App de controle financeiro da família, em HTML único. Login com Google e dados no Realtime Database do projeto Firebase do Quest Family (`quest-family-ba2e2`).
 
@@ -8,7 +8,15 @@ App de controle financeiro da família, em HTML único. Login com Google e dados
 - Painel do mês: total, total por categoria e lista de lançamentos, por área.
 - Pessoas (só o mestre): cadastrar pelo código e marcar, área por área, sem acesso, ver ou editar.
 
-Áreas desta versão: Casa, Cartão, Investimentos, Mesada do Pedro, Mesada da Sophia, Conta Santander (lista `AREAS` no começo do script).
+Áreas desta versão: Casa, Cartão, Conta Santander, Investimentos da família, Investimentos pessoais, MEI (conta da empresa), Mesada do Pedro, Mesada da Sophia e Projetos e reservas (lista `AREAS` no começo do script). Uma área sem permissão não aparece para a pessoa em lugar nenhum.
+
+Investimentos: a área antiga `investimentos` virou "Investimentos da família" (mesma chave, então o que já estava gravado e as permissões já marcadas continuam valendo para ela). "Investimentos pessoais" (`investimentos-pessoais`) é nova e começa sem acesso para todos.
+
+MEI: área `mei`, com as categorias Receita da MEI (entrada) e Despesas da MEI (gasto). Na Visão geral ela não entra no resultado da casa: aparece numa linha à parte (lista `AREAS_FORA_DA_GERAL`).
+
+Pendentes: a aba lista tudo o que está na categoria Outros (ou sem categoria conhecida), de todos os meses, nas áreas em que a pessoa pode editar. Escolhe a categoria, completa a descrição se quiser, e salva; o lançamento sai da lista. O número na aba mostra quantos faltam. Só a categoria e a descrição são gravadas.
+
+Projetos e reservas: aba própria (área `projetos`, sem lançamentos do mês). Cada projeto tem nome, tipo (reserva de emergência, compra, construção ou reforma, viagem, outra reserva, outro), meta e prazo opcionais. As contribuições dizem quem guardou ou tirou quanto e quando; o app soma o total, o quanto falta, quanto precisa por mês até o prazo e a parte de cada pessoa. Quem lança pode escolher qualquer membro ou digitar outro nome (por exemplo, os filhos antes de terem conta). Projetos concluídos podem ser arquivados. As contribuições não entram no resultado do painel. Banco: `areas/projetos/itens/{id}` e `areas/projetos/contribuicoes/{id}`; as regras atuais já cobrem, porque valem por área.
 
 Entradas: o banco só guarda valores positivos, então o que separa entrada de gasto é a categoria. As categorias Salário, Rendimentos, Outras entradas e Entradas extras (lista `CATEGORIAS_ENTRADA`) contam como entrada. Numa área com entradas, o painel mostra o saldo do mês (entradas menos saídas). Entradas extras (13º, férias, estornos, valores avulsos) aparecem à parte na Visão geral, com o resultado do mês sem elas.
 
@@ -46,4 +54,4 @@ O login do Google não funciona abrindo o arquivo direto no navegador. Para test
 - Nada de número de conta, cartão, CPF ou senha no banco nem no código.
 - O repositório do GitHub Pages gratuito é público: o código fica visível, os dados não.
 - O HTML antigo do Quest Family não funciona mais com estas regras; os dados antigos continuam no banco.
-- Tetos por categoria e o que a Indiara vê ficam para a próxima etapa.
+- Tetos por categoria e lançar falando (microfone) ficam para a próxima etapa.

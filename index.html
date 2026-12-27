@@ -37,8 +37,20 @@ button.danger{background:transparent;color:var(--bad);border:1px solid var(--bad
 button:disabled{opacity:.5}
 .full{width:100%;margin-top:14px}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:transparent;color:var(--muted);border-radius:0;padding:14px 4px;font-size:14px;font-weight:500}
+nav button{flex:1;background:transparent;color:var(--muted);border-radius:0;padding:14px 2px;font-size:13px;font-weight:500;position:relative}
 nav button.on{color:var(--acc)}
+nav .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;border-radius:9px;background:var(--warn);color:#1a1205;font-size:11px;font-weight:700;line-height:18px}
+.pend{padding:12px 0;border-top:1px solid var(--line)}
+.pend:first-child{border-top:0}
+.pend .item{border-top:0;padding:0 0 8px}
+.pend .row{align-items:center}
+.pend .row button{flex:0 0 auto}
+.pend input{margin-top:8px;padding:8px 10px;font-size:15px}
+.proj .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.proj .top b{font-size:17px}
+.proj details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.proj summary{cursor:pointer;color:var(--acc);font-size:14px;font-weight:600}
+.proj .linha span:first-child{color:var(--muted)}
 .big{font-size:34px;font-weight:700;letter-spacing:-.01em}
 .muted{color:var(--muted);font-size:14px}
 .bar{height:10px;background:var(--card2);border-radius:6px;overflow:hidden;margin-top:6px}
@@ -79,6 +91,10 @@ nav button.on{color:var(--acc)}
        familias/{FAMILIA_ID}/permissoes/{uid}/{area}     = 'ver' | 'editar'
        familias/{FAMILIA_ID}/areas/{area}/lancamentos/{id} =
            {data:'AAAA-MM-DD', valorCentavos:int, categoria, descricao, autor:uid, criadoEm:timestamp}
+       familias/{FAMILIA_ID}/areas/projetos/itens/{id} =
+           {nome, tipo, metaCentavos, prazo:'AAAA-MM', arquivado, autor, criadoEm}
+       familias/{FAMILIA_ID}/areas/projetos/contribuicoes/{id} =
+           {projeto:id, quem:nome, quemUid, tipo:'aporte'|'retirada', valorCentavos, data, descricao, autor, criadoEm}
      Nenhum dado financeiro fica neste arquivo. Quem decide o acesso são as
      regras do banco, não este código.
      ====================================================================== -->
@@ -151,6 +167,38 @@ nav button.on{color:var(--acc)}
       <p class="muted center" id="lSemEditar"></p>
     </section>
 
+    <!-- PENDENTES: o que está em Outros, para classificar -->
+    <section id="vPendentes" class="hidden">
+      <div class="card">
+        <h2>Para classificar</h2>
+        <p class="muted" style="margin:-6px 0 10px">Lançamentos que ficaram em Outros. Escolha a categoria e, se quiser, complete a descrição.</p>
+        <select id="pdArea" style="margin-bottom:8px"></select>
+        <div id="pdLista" class="muted">Carregando…</div>
+      </div>
+    </section>
+
+    <!-- PROJETOS E RESERVAS -->
+    <section id="vProjetos" class="hidden">
+      <div class="card" id="pjResumo"><h2>Projetos e reservas</h2><div class="muted">Carregando…</div></div>
+      <div id="pjLista"></div>
+      <div class="card hidden" id="pjNovoCard">
+        <h2>Novo projeto ou reserva</h2>
+        <button class="sec full hidden" id="pjEmerg" style="margin-top:0">Criar a reserva de emergência</button>
+        <form id="fProj" autocomplete="off">
+          <label for="pjNome">Nome</label><input type="text" id="pjNome" maxlength="60" placeholder="Ex.: viagem de férias" required>
+          <div class="row">
+            <div><label for="pjTipo">Tipo</label><select id="pjTipo"></select></div>
+            <div><label for="pjMeta">Meta (R$)</label><input type="text" id="pjMeta" inputmode="decimal" placeholder="opcional"></div>
+          </div>
+          <label for="pjPrazo">Quero chegar lá até (opcional)</label><input type="month" id="pjPrazo">
+          <p class="muted" id="pjDica" style="margin-top:6px"></p>
+          <button type="submit" class="full">Criar</button>
+          <div id="pjMsg"></div>
+        </form>
+      </div>
+      <details class="card hidden" id="pjArqCard"><summary class="muted">Concluídos ou arquivados</summary><div id="pjArquivados" style="margin-top:12px"></div></details>
+    </section>
+
     <!-- PESSOAS (só mestre) -->
     <section id="vPessoas" class="hidden">
       <div class="card">
@@ -164,6 +212,7 @@ nav button.on{color:var(--acc)}
         <button class="full" id="btnAddPessoa">Cadastrar</button>
         <div id="nMsg"></div>
       </div>
+      <p class="muted" style="margin:0 4px 16px">Áreas novas começam sem acesso para todo mundo. Em <b>Projetos e reservas</b>, Ver mostra os projetos e quanto cada um guardou; Editar deixa criar projetos e lançar contribuições.</p>
       <div id="listaPessoas"></div>
     </section>
   </main>
@@ -171,6 +220,8 @@ nav button.on{color:var(--acc)}
   <nav>
     <button data-v="vPainel" class="on">Painel</button>
     <button data-v="vLancar">Lançar</button>
+    <button data-v="vPendentes" id="navPendentes" class="hidden">Pendentes<span class="badge hidden" id="pdBadge"></span></button>
+    <button data-v="vProjetos" id="navProjetos" class="hidden">Projetos</button>
     <button data-v="vPessoas" id="navPessoas" class="hidden">Pessoas</button>
   </nav>
 </div>
@@ -200,21 +251,44 @@ const FIREBASE_CONFIG = {
 const FAMILIA_ID = "lusa";
 
 /* Áreas do app. A chave vai para o banco (sem acento nem espaço). */
+/* Áreas do app. A chave vai para o banco (sem acento nem espaço).
+   "investimentos" continua com a mesma chave (agora é a parte da família),
+   para não mexer no que já está gravado nem nas permissões já marcadas. */
 const AREAS = {
-  "casa":          "Casa",
-  "cartao":        "Cartão",
-  "investimentos": "Investimentos",
-  "mesada-pedro":  "Mesada do Pedro",
-  "mesada-sophia": "Mesada da Sophia",
-  "conta-santander": "Conta Santander"
+  "casa":                   "Casa",
+  "cartao":                 "Cartão",
+  "conta-santander":        "Conta Santander",
+  "investimentos":          "Investimentos da família",
+  "investimentos-pessoais": "Investimentos pessoais",
+  "mei":                    "MEI (conta da empresa)",
+  "mesada-pedro":           "Mesada do Pedro",
+  "mesada-sophia":          "Mesada da Sophia",
+  "projetos":               "Projetos e reservas"
 };
+/* Áreas que não têm lançamentos do mês (têm a aba própria). */
+const AREAS_SEM_LANCAMENTOS = ["projetos"];
+/* Áreas que ficam fora do resultado da casa na Visão geral (aparecem à parte). */
+const AREAS_FORA_DA_GERAL = ["mei"];
 
 const CATEGORIAS = ["Mercado","Combustível","Farmácia","Contas da casa","Escola",
-  "Saúde","Lazer","Assinaturas","Vestuário","Mesada","Carro","Impostos","Família","Outros"];
+  "Saúde","Lazer","Assinaturas","Vestuário","Mesada","Carro","Impostos","Família",
+  "Despesas da MEI","Outros"];
+/* Categoria que manda o lançamento para a aba Pendentes. */
+const CATEGORIA_PENDENTE = "Outros";
 
 /* Entradas (dinheiro que entra). O banco só guarda valores positivos:
    o que diz se é entrada ou gasto é a categoria. */
-const CATEGORIAS_ENTRADA = ["Salário","Rendimentos","Outras entradas","Entradas extras"];
+const CATEGORIAS_ENTRADA = ["Salário","Rendimentos","Outras entradas","Entradas extras","Receita da MEI"];
+
+/* Tipos de projeto ou reserva. */
+const TIPOS_PROJETO = {
+  "emergencia": "Reserva de emergência",
+  "compra":     "Compra",
+  "construcao": "Construção ou reforma",
+  "viagem":     "Viagem",
+  "reserva":    "Outra reserva",
+  "outro":      "Outro"
+};
 /* Entradas que não se repetem todo mês (13º, férias, estornos, valores avulsos).
    A Visão geral mostra o resultado do mês com e sem elas. */
 const CATEGORIAS_EXTRA = ["Entradas extras"];
@@ -270,6 +344,7 @@ $("btnCopiarUid").onclick = () => navigator.clipboard && navigator.clipboard.wri
 
 auth.onAuthStateChanged(async user => {
   if (ouvinte) { ouvinte.off(); ouvinte = null; }
+  desligarProjetos();
   eu = user;
   if (!user) { tela("login"); return; }
 
@@ -295,22 +370,30 @@ auth.onAuthStateChanged(async user => {
 
   $("quem").textContent = (user.displayName || user.email || "") + (souMestre ? " · mestre" : "");
   show($("navPessoas"), souMestre);
+  show($("navPendentes"), areasLancamento().some(a => minhasPerms[a] === "editar"));
+  show($("navProjetos"), !!minhasPerms["projetos"]);
   montarSelects();
   tela("app");
   abrir("vPainel");
   if (souMestre) carregarPessoas();
+  carregarPendentes();
+  if (minhasPerms["projetos"]) ligarProjetos();
 });
 
 /* ---------- NAVEGAÇÃO ---------- */
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => abrir(b.dataset.v));
 function abrir(v){
-  ["vPainel","vLancar","vPessoas"].forEach(id => show($(id), id===v));
+  ["vPainel","vLancar","vPendentes","vProjetos","vPessoas"].forEach(id => show($(id), id===v));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v===v));
   if (v==="vPainel") carregarPainel();
+  if (v==="vPendentes") carregarPendentes();
 }
 
+/* Áreas com lançamentos que a pessoa vê (sem a de projetos). */
+const areasLancamento = () => Object.keys(minhasPerms).filter(a => !AREAS_SEM_LANCAMENTOS.includes(a));
+
 function montarSelects(){
-  const areas = Object.keys(minhasPerms);
+  const areas = areasLancamento();
   const editaveis = areas.filter(a => minhasPerms[a] === "editar");
   $("pArea").innerHTML = (areas.length > 1 ? `<option value="geral">Visão geral (todas as áreas)</option>` : "")
     + areas.map(a => `<option value="${esc(a)}">${esc(nomeArea(a))}</option>`).join("")
@@ -320,6 +403,9 @@ function montarSelects(){
     + `<optgroup label="Entradas">${CATEGORIAS_ENTRADA.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`;
   $("pMes").value = hojeISO().slice(0,7);
   $("lData").value = hojeISO();
+  $("pdArea").innerHTML = (editaveis.length > 1 ? `<option value="">Todas as áreas</option>` : "")
+    + editaveis.map(a => `<option value="${esc(a)}">${esc(nomeArea(a))}</option>`).join("");
+  $("pjTipo").innerHTML = Object.entries(TIPOS_PROJETO).map(([k,v]) => `<option value="${k}">${esc(v)}</option>`).join("");
   const podeLancar = editaveis.length > 0;
   show($("fLanc"), podeLancar);
   $("lSemEditar").textContent = podeLancar ? "" : "Você ainda não pode lançar em nenhuma área. Peça ao Alex para liberar.";
@@ -334,6 +420,7 @@ $("pArea").onchange = carregarPainel;
 let saldos = {};
 let ouvintesGeral = [];
 let ultimos = {itens: [], area: ""};
+let foraDaGeral = [];    // lançamentos do mês das áreas que ficam à parte (MEI)
 $("pFiltro").onchange = () => desenharLista(ultimos.itens, ultimos.area);
 
 function carregarPainel(){
@@ -341,16 +428,19 @@ function carregarPainel(){
   ouvintesGeral.forEach(o => o.off()); ouvintesGeral = [];
   const area = $("pArea").value, mes = $("pMes").value;
   $("pFiltro").value = "";
+  foraDaGeral = [];
   if (!area || !mes) { desenharPainel([], area); return; }
-  const areasLer = area === "geral" ? Object.keys(minhasPerms) : [area];
+  const areasLer = area === "geral" ? areasLancamento() : [area];
   areasLer.forEach(a => base.child("areas/" + a + "/saldo").get()
     .then(sn => { if (sn.exists()) { saldos[a] = sn.val(); redesenhar(); } }).catch(() => {}));
   if (area === "geral") {
     const porArea = {};
     const redesenharGeral = () => {
-      const itens = [].concat(...Object.values(porArea));
-      itens.sort((a,b) => (b.data||"").localeCompare(a.data||"") || (b.criadoEm||0)-(a.criadoEm||0));
-      desenharPainel(itens, "geral");
+      const todos = [].concat(...Object.values(porArea));
+      todos.sort((a,b) => (b.data||"").localeCompare(a.data||"") || (b.criadoEm||0)-(a.criadoEm||0));
+      // A MEI (e outras áreas de fora) não entra no resultado da casa: aparece à parte.
+      foraDaGeral = todos.filter(i => AREAS_FORA_DA_GERAL.includes(i.area));
+      desenharPainel(todos.filter(i => !AREAS_FORA_DA_GERAL.includes(i.area)), "geral");
     };
     areasLer.forEach(a => {
       const q = base.child("areas/" + a + "/lancamentos").orderByChild("data").startAt(mes + "-01").endAt(mes + "-31");
@@ -439,8 +529,17 @@ function desenharResumoGeral(itens, area){
     if (temCartao) html += `<div class="muted" style="margin-top:6px">O débito da fatura na conta não entra, para o cartão não contar duas vezes.</div>`;
     if (temOutros && !temCartao && minhasPerms["cartao"])
       html += `<div class="aviso">A fatura do cartão deste mês ainda não foi lançada, então o resultado está sem os gastos do cartão.</div>`;
+    AREAS_FORA_DA_GERAL.filter(a => minhasPerms[a]).forEach(a => {
+      const doA = foraDaGeral.filter(i => i.area === a);
+      if (!doA.length) return;
+      const e = doA.filter(ehEntrada).reduce((s,i) => s + (i.valorCentavos||0), 0);
+      const s = doA.filter(i => !ehEntrada(i)).reduce((s,i) => s + (i.valorCentavos||0), 0);
+      html += `<div class="linha" style="margin-top:8px;border-top:1px solid var(--line);padding-top:10px">`
+        + `<span>${esc(nomeArea(a))}, fora do resultado da casa</span><b>${e >= s ? "+" : "−"}${brl(Math.abs(e - s))}</b></div>`
+        + `<div class="muted">Entradas ${brl(e)} · Saídas ${brl(s)}</div>`;
+    });
   }
-  const contas = (geral ? Object.keys(minhasPerms) : [area]).filter(a => saldos[a]);
+  const contas = (geral ? areasLancamento() : [area]).filter(a => saldos[a]);
   contas.forEach(a => {
     const sd = saldos[a];
     html += `<div class="linha" style="margin-top:8px;border-top:1px solid var(--line);padding-top:10px">`
@@ -498,9 +597,248 @@ $("fLanc").onsubmit = async ev => {
     await base.child("areas/" + area + "/lancamentos").push(novo);
     msg($("lMsg"), `Salvo: ${brl(centavos)} em ${nomeArea(area)}.`, "ok");
     $("lValor").value = ""; $("lDesc").value = "";
+    if (novo.categoria === CATEGORIA_PENDENTE) carregarPendentes();
   } catch (e) {
     msg($("lMsg"), "Não deu para salvar: sem permissão para editar esta área.", "err");
   } finally { $("btnSalvar").disabled = false; }
+};
+
+/* ---------- PENDENTES (classificar depois) ----------
+   Tudo o que está na categoria Outros, nas áreas em que a pessoa pode editar,
+   de todos os meses. Ao salvar, só a categoria (e a descrição, se mudou) é gravada. */
+let pendentes = [];
+$("pdArea").onchange = () => desenharPendentes();
+
+async function carregarPendentes(){
+  const areas = areasLancamento().filter(a => minhasPerms[a] === "editar");
+  if (!areas.length) { pendentes = []; desenharPendentes(); return; }
+  const lidos = await Promise.all(areas.map(a => base.child("areas/" + a + "/lancamentos").get()
+    .then(sn => { const l = []; sn.forEach(c => { l.push(Object.assign({id:c.key, area:a}, c.val())); }); return l; })
+    .catch(() => [])));
+  pendentes = [].concat(...lidos).filter(i => !i.categoria || i.categoria === CATEGORIA_PENDENTE
+      || (!CATEGORIAS.includes(i.categoria) && !CATEGORIAS_ENTRADA.includes(i.categoria)));
+  pendentes.sort((a,b) => (b.data||"").localeCompare(a.data||"") || (b.criadoEm||0)-(a.criadoEm||0));
+  desenharPendentes();
+}
+
+function desenharPendentes(){
+  const n = pendentes.length;
+  $("pdBadge").textContent = n > 99 ? "99+" : String(n);
+  show($("pdBadge"), n > 0);
+  const filtro = $("pdArea").value;
+  const itens = filtro ? pendentes.filter(i => i.area === filtro) : pendentes;
+  if (!itens.length) { $("pdLista").innerHTML = "Nada para classificar. Tudo em ordem."; return; }
+  const opcoes = `<option value="">Escolha a categoria</option>`
+    + `<optgroup label="Gastos">${CATEGORIAS.filter(c => c !== CATEGORIA_PENDENTE).map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`
+    + `<optgroup label="Entradas">${CATEGORIAS_ENTRADA.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`;
+  $("pdLista").innerHTML = `<div class="muted" style="margin-bottom:6px">${itens.length} para classificar</div>`
+    + itens.map(i => `<div class="pend" data-id="${esc(i.id)}" data-area="${esc(i.area)}">
+      <div class="item"><div class="d"><b>${esc(i.descricao || "Sem descrição")}</b>
+        <span class="tag">${esc(i.data ? i.data.split("-").reverse().join("/") : "")}</span><span class="tag">${esc(nomeArea(i.area))}</span></div>
+        <div class="v">${brl(i.valorCentavos||0)}</div></div>
+      <div class="row"><select class="pdCat">${opcoes}</select><button class="small pdOk">Salvar</button></div>
+      <input type="text" class="pdDesc" maxlength="120" value="${esc(i.descricao || "")}" placeholder="O que foi? (opcional)">
+    </div>`).join("");
+  $("pdLista").querySelectorAll(".pend").forEach(el => {
+    el.querySelector(".pdOk").onclick = async () => {
+      const i = pendentes.find(x => x.id === el.dataset.id && x.area === el.dataset.area);
+      const cat = el.querySelector(".pdCat").value;
+      if (!i) return;
+      if (!cat) { el.querySelector(".pdCat").focus(); return; }
+      const mud = {categoria: cat};
+      const desc = el.querySelector(".pdDesc").value.trim().slice(0,120);
+      if (desc && desc !== (i.descricao || "")) mud.descricao = desc;
+      el.querySelector(".pdOk").disabled = true;
+      try {
+        await base.child(`areas/${i.area}/lancamentos/${i.id}`).update(mud);
+        pendentes = pendentes.filter(x => x !== i);
+        desenharPendentes();
+      } catch (e) {
+        el.querySelector(".pdOk").disabled = false;
+        alert("Não deu para salvar: sem permissão para editar esta área.");
+      }
+    };
+  });
+}
+
+/* ---------- PROJETOS E RESERVAS ----------
+   Cada projeto tem meta e prazo opcionais. As contribuições dizem quem guardou
+   (ou tirou) quanto e quando. Não são lançamentos do mês: não mexem no resultado do painel. */
+let projetos = {}, contribs = {}, nomesMembros = {}, ouvintesProj = [];
+
+function desligarProjetos(){ ouvintesProj.forEach(r => r.off()); ouvintesProj = []; projetos = {}; contribs = {}; }
+
+function ligarProjetos(){
+  desligarProjetos();
+  const pode = minhasPerms["projetos"] === "editar";
+  show($("pjNovoCard"), pode);
+  base.child("membros").get().then(sn => {
+    nomesMembros = {};
+    sn.forEach(c => { nomesMembros[c.key] = (c.val() || {}).nome || "Sem nome"; });
+    desenharProjetos();
+  }).catch(() => {});
+  const rI = base.child("areas/projetos/itens"), rC = base.child("areas/projetos/contribuicoes");
+  ouvintesProj.push(rI, rC);
+  rI.on("value", sn => { projetos = sn.val() || {}; desenharProjetos(); },
+    () => { $("pjResumo").innerHTML = `<h2>Projetos e reservas</h2><div class="msg err">Sem permissão para ver os projetos.</div>`; });
+  rC.on("value", sn => { contribs = sn.val() || {}; desenharProjetos(); }, () => {});
+}
+
+/* Total guardado de um projeto, no geral e por pessoa (retirada desconta). */
+function somaProjeto(pid){
+  let total = 0; const porPessoa = {}; const lista = [];
+  Object.entries(contribs).forEach(([cid, c]) => {
+    if (c.projeto !== pid) return;
+    const v = (c.valorCentavos || 0) * (c.tipo === "retirada" ? -1 : 1);
+    total += v;
+    const q = c.quem || "Sem nome";
+    porPessoa[q] = (porPessoa[q] || 0) + v;
+    lista.push(Object.assign({id: cid}, c));
+  });
+  lista.sort((a,b) => (b.data||"").localeCompare(a.data||"") || (b.criadoEm||0)-(a.criadoEm||0));
+  return {total, porPessoa, lista};
+}
+
+function mesesAte(prazo){
+  if (!prazo) return null;
+  const [y, m] = prazo.split("-").map(Number), h = new Date();
+  return (y - h.getFullYear()) * 12 + (m - (h.getMonth() + 1)) + 1;
+}
+
+function desenharProjetos(){
+  const pode = minhasPerms["projetos"] === "editar";
+  const ids = Object.keys(projetos);
+  const ativos = ids.filter(p => !projetos[p].arquivado), arq = ids.filter(p => projetos[p].arquivado);
+  const ordem = (a,b) => ((projetos[b].tipo === "emergencia") - (projetos[a].tipo === "emergencia"))
+    || ((projetos[a].criadoEm||0) - (projetos[b].criadoEm||0));
+  ativos.sort(ordem);
+
+  // Resumo: total guardado nos projetos ativos e quanto cada pessoa pôs.
+  let total = 0; const porPessoa = {};
+  ativos.forEach(p => { const s = somaProjeto(p); total += s.total;
+    Object.entries(s.porPessoa).forEach(([q,v]) => porPessoa[q] = (porPessoa[q]||0) + v); });
+  $("pjResumo").innerHTML = `<h2>Projetos e reservas</h2>`
+    + (ativos.length ? `<div class="big">${brl(total)}</div><div class="muted">guardado em ${ativos.length} projeto${ativos.length>1?"s":""}</div>`
+      + Object.entries(porPessoa).sort((a,b) => b[1]-a[1]).map(([q,v]) =>
+        `<div class="linha"><span>${esc(q)}</span><span>${v < 0 ? "−" : ""}${brl(Math.abs(v))}</span></div>`).join("")
+      : `<div class="muted">Nenhum projeto ainda.${pode ? " Crie o primeiro abaixo, por exemplo a reserva de emergência." : ""}</div>`);
+
+  $("pjLista").innerHTML = ativos.map(p => cartaoProjeto(p, pode)).join("");
+  show($("pjArqCard"), arq.length > 0);
+  $("pjArquivados").innerHTML = arq.map(p => cartaoProjeto(p, pode)).join("");
+  show($("pjEmerg"), pode && !ids.some(p => projetos[p].tipo === "emergencia"));
+  ligarBotoesProjetos();
+}
+
+function opcoesQuem(){
+  const nomes = new Set(Object.values(nomesMembros));
+  Object.values(contribs).forEach(c => c.quem && nomes.add(c.quem));
+  const meu = nomesMembros[eu.uid];
+  return [...nomes].sort((a,b) => (b === meu) - (a === meu) || a.localeCompare(b))
+    .map(n => `<option>${esc(n)}</option>`).join("") + `<option value="__outro">Outra pessoa…</option>`;
+}
+
+function cartaoProjeto(pid, pode){
+  const pj = projetos[pid], s = somaProjeto(pid), meta = pj.metaCentavos || 0;
+  const pct = meta ? Math.min(100, Math.round(s.total / meta * 100)) : 0;
+  const falta = Math.max(0, meta - s.total), meses = mesesAte(pj.prazo);
+  let ritmo = "";
+  if (meta && falta > 0 && meses !== null)
+    ritmo = meses > 0 ? `Para chegar até ${esc(pj.prazo.split("-").reverse().join("/"))}: ${brl(Math.ceil(falta / meses))} por mês, ${meses} ${meses>1?"meses":"mês"}.`
+      : `O prazo (${esc(pj.prazo.split("-").reverse().join("/"))}) já passou.`;
+  const pessoas = Object.entries(s.porPessoa).sort((a,b) => b[1]-a[1]).map(([q,v]) =>
+    `<div class="linha"><span>${esc(q)}</span><span>${v < 0 ? "−" : ""}${brl(Math.abs(v))}${s.total > 0 && v > 0 ? ` <span class="muted">(${Math.round(v / s.total * 100)}%)</span>` : ""}</span></div>`).join("");
+  const hist = s.lista.map(c => `<div class="item"><div class="d"><b>${esc(c.quem || "Sem nome")}${c.descricao ? " · " + esc(c.descricao) : ""}</b>
+      <span class="tag">${esc(c.data ? c.data.split("-").reverse().join("/") : "")}</span><span class="tag">${c.tipo === "retirada" ? "Retirada" : "Guardou"}</span></div>
+      <div class="v"${c.tipo === "retirada" ? "" : ' style="color:var(--acc)"'}>${c.tipo === "retirada" ? "−" : "+"}${brl(c.valorCentavos||0)}</div>
+      ${pode ? `<button class="small danger" data-delc="${esc(c.id)}">Apagar</button>` : ""}</div>`).join("");
+  return `<div class="card proj" data-pid="${esc(pid)}">
+    <div class="top"><b>${esc(pj.nome || "Sem nome")}</b><span class="tag">${esc(TIPOS_PROJETO[pj.tipo] || "Outro")}</span></div>
+    <div class="big" style="font-size:28px;margin-top:6px">${brl(s.total)}${meta ? `<span class="muted" style="font-size:15px;font-weight:400"> de ${brl(meta)}</span>` : ""}</div>
+    ${meta ? `<div class="bar"><i style="width:${Math.max(2, pct)}%"></i></div>
+      <div class="muted" style="margin-top:6px">${pct}%${falta > 0 ? ` · faltam ${brl(falta)}` : " · meta alcançada"}</div>` : ""}
+    ${ritmo ? `<div class="muted">${ritmo}</div>` : ""}
+    ${pessoas ? `<div style="margin-top:10px">${pessoas}</div>` : `<div class="muted" style="margin-top:8px">Ninguém guardou nada aqui ainda.</div>`}
+    ${pode && !pj.arquivado ? `<details><summary>Lançar contribuição</summary>
+      <div class="row"><div><label>Quem</label><select class="cQuem">${opcoesQuem()}</select></div>
+        <div><label>O quê</label><select class="cTipo"><option value="aporte">Guardou</option><option value="retirada">Tirou</option></select></div></div>
+      <input type="text" class="cOutro hidden" maxlength="40" placeholder="Nome da pessoa" style="margin-top:8px">
+      <div class="row"><div><label>Valor (R$)</label><input type="text" class="cValor" inputmode="decimal" placeholder="0,00"></div>
+        <div><label>Data</label><input type="date" class="cData" value="${hojeISO()}"></div></div>
+      <label>Observação (opcional)</label><input type="text" class="cDesc" maxlength="80" placeholder="Ex.: parte do 13º">
+      <button class="full cSalvar">Salvar contribuição</button><div class="cMsg"></div></details>` : ""}
+    ${hist ? `<details><summary>Histórico (${s.lista.length})</summary>${hist}</details>` : ""}
+    ${pode ? `<details><summary>Editar</summary>
+      <label>Nome</label><input type="text" class="eNome" maxlength="60" value="${esc(pj.nome || "")}">
+      <div class="row"><div><label>Meta (R$)</label><input type="text" class="eMeta" inputmode="decimal" value="${meta ? (meta/100).toFixed(2).replace(".", ",") : ""}" placeholder="sem meta"></div>
+        <div><label>Até</label><input type="month" class="ePrazo" value="${esc(pj.prazo || "")}"></div></div>
+      <div class="row" style="margin-top:12px"><button class="eSalvar">Salvar</button>
+        <button class="sec eArq">${pj.arquivado ? "Reabrir" : "Concluir ou arquivar"}</button></div></details>` : ""}
+  </div>`;
+}
+
+function ligarBotoesProjetos(){
+  document.querySelectorAll("#vProjetos .proj").forEach(el => {
+    const pid = el.dataset.pid, pj = projetos[pid];
+    const q = c => el.querySelector(c);
+    if (q(".cQuem")) q(".cQuem").onchange = () => show(q(".cOutro"), q(".cQuem").value === "__outro");
+    if (q(".cSalvar")) q(".cSalvar").onclick = async () => {
+      const valor = lerValor(q(".cValor").value);
+      const quem = q(".cQuem").value === "__outro" ? q(".cOutro").value.trim().slice(0,40) : q(".cQuem").value;
+      if (!valor) { msg(q(".cMsg"), "Confira o valor.", "err"); return; }
+      if (!quem) { msg(q(".cMsg"), "Diga quem guardou.", "err"); return; }
+      const uidQuem = Object.keys(nomesMembros).find(u => nomesMembros[u] === quem);
+      const nova = { projeto: pid, quem, tipo: q(".cTipo").value, valorCentavos: valor,
+        data: q(".cData").value || hojeISO(), descricao: q(".cDesc").value.trim().slice(0,80),
+        autor: eu.uid, criadoEm: firebase.database.ServerValue.TIMESTAMP };
+      if (uidQuem) nova.quemUid = uidQuem;
+      q(".cSalvar").disabled = true;
+      try { await base.child("areas/projetos/contribuicoes").push(nova); }
+      catch (e) { q(".cSalvar").disabled = false; msg(q(".cMsg"), "Não deu para salvar: sem permissão para editar os projetos.", "err"); }
+    };
+    el.querySelectorAll("[data-delc]").forEach(b => b.onclick = async () => {
+      const c = contribs[b.dataset.delc] || {};
+      if (!confirm(`Apagar a contribuição de ${c.quem || "alguém"} de ${brl(c.valorCentavos||0)}? Não dá para desfazer.`)) return;
+      try { await base.child("areas/projetos/contribuicoes/" + b.dataset.delc).remove(); }
+      catch (e) { alert("Não deu para apagar: sem permissão."); }
+    });
+    if (q(".eSalvar")) q(".eSalvar").onclick = async () => {
+      const nome = q(".eNome").value.trim().slice(0,60);
+      if (!nome) { q(".eNome").focus(); return; }
+      const metaTxt = q(".eMeta").value.trim(), meta = metaTxt ? lerValor(metaTxt) : 0;
+      if (metaTxt && !meta) { alert("Confira a meta."); return; }
+      try { await base.child("areas/projetos/itens/" + pid).update({nome, metaCentavos: meta || 0, prazo: q(".ePrazo").value || ""}); }
+      catch (e) { alert("Não deu para salvar: sem permissão."); }
+    };
+    if (q(".eArq")) q(".eArq").onclick = async () => {
+      try { await base.child("areas/projetos/itens/" + pid + "/arquivado").set(!pj.arquivado); }
+      catch (e) { alert("Não deu para mudar: sem permissão."); }
+    };
+  });
+}
+
+function dicaProjeto(){
+  $("pjDica").textContent = $("pjTipo").value === "emergencia"
+    ? "Uma referência comum é guardar de 3 a 6 meses dos gastos da casa. Dá para começar sem meta e ajustar depois."
+    : "";
+}
+$("pjTipo").onchange = dicaProjeto;
+$("pjEmerg").onclick = () => {
+  $("pjNome").value = "Reserva de emergência"; $("pjTipo").value = "emergencia"; dicaProjeto();
+  $("pjMeta").focus();
+};
+$("fProj").onsubmit = async ev => {
+  ev.preventDefault();
+  const nome = $("pjNome").value.trim().slice(0,60), metaTxt = $("pjMeta").value.trim();
+  const meta = metaTxt ? lerValor(metaTxt) : 0;
+  if (!nome) { msg($("pjMsg"), "Dê um nome.", "err"); return; }
+  if (metaTxt && !meta) { msg($("pjMsg"), "Confira a meta.", "err"); return; }
+  try {
+    await base.child("areas/projetos/itens").push({ nome, tipo: $("pjTipo").value, metaCentavos: meta || 0,
+      prazo: $("pjPrazo").value || "", arquivado: false, autor: eu.uid, criadoEm: firebase.database.ServerValue.TIMESTAMP });
+    msg($("pjMsg"), nome + " foi criado.", "ok");
+    $("pjNome").value = $("pjMeta").value = $("pjPrazo").value = ""; dicaProjeto();
+  } catch (e) { msg($("pjMsg"), "Não deu para criar: sem permissão para editar os projetos.", "err"); }
 };
 
 /* ---------- PESSOAS (mestre) ---------- */
