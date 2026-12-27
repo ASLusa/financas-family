@@ -91,10 +91,14 @@ nav .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;bor
        familias/{FAMILIA_ID}/permissoes/{uid}/{area}     = 'ver' | 'editar'
        familias/{FAMILIA_ID}/areas/{area}/lancamentos/{id} =
            {data:'AAAA-MM-DD', valorCentavos:int, categoria, descricao, autor:uid, criadoEm:timestamp}
-       familias/{FAMILIA_ID}/areas/projetos/itens/{id} =
+     Projetos: cada projeto é uma área própria, "projeto-{id}", para a permissão
+     valer por projeto nas próprias regras do banco (quem não tem permissão não lê).
+       familias/{FAMILIA_ID}/areas/projeto-{id}/info =
            {nome, tipo, metaCentavos, prazo:'AAAA-MM', arquivado, autor, criadoEm}
-       familias/{FAMILIA_ID}/areas/projetos/contribuicoes/{id} =
-           {projeto:id, quem:nome, quemUid, tipo:'aporte'|'retirada', valorCentavos, data, descricao, autor, criadoEm}
+       familias/{FAMILIA_ID}/areas/projeto-{id}/contribuicoes/{cid} =
+           {quem:nome, quemUid, tipo:'aporte'|'retirada', valorCentavos, data, descricao, autor, criadoEm}
+       familias/{FAMILIA_ID}/areas/projetos/itens/{id} = lista de projetos, só o mestre lê
+           (é por ela que o mestre sabe quais projetos existem; ninguém mais tem permissão na área "projetos").
      Nenhum dado financeiro fica neste arquivo. Quem decide o acesso são as
      regras do banco, não este código.
      ====================================================================== -->
@@ -212,7 +216,7 @@ nav .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;bor
         <button class="full" id="btnAddPessoa">Cadastrar</button>
         <div id="nMsg"></div>
       </div>
-      <p class="muted" style="margin:0 4px 16px">Áreas novas começam sem acesso para todo mundo. Em <b>Projetos e reservas</b>, Ver mostra os projetos e quanto cada um guardou; Editar deixa criar projetos e lançar contribuições.</p>
+      <p class="muted" style="margin:0 4px 16px">Áreas e projetos novos começam sem acesso para todo mundo. Cada projeto tem a sua linha: Ver mostra o projeto e quanto cada um guardou; Editar deixa lançar contribuições nele. Criar projetos e mudar meta e prazo é só do mestre.</p>
       <div id="listaPessoas"></div>
     </section>
   </main>
@@ -262,11 +266,12 @@ const AREAS = {
   "investimentos-pessoais": "Investimentos pessoais",
   "mei":                    "MEI (conta da empresa)",
   "mesada-pedro":           "Mesada do Pedro",
-  "mesada-sophia":          "Mesada da Sophia",
-  "projetos":               "Projetos e reservas"
+  "mesada-sophia":          "Mesada da Sophia"
 };
-/* Áreas que não têm lançamentos do mês (têm a aba própria). */
-const AREAS_SEM_LANCAMENTOS = ["projetos"];
+/* Projetos: área "projeto-{id}" para cada um; a lista fica em "projetos" (só o mestre). */
+const PREFIXO_PROJETO = "projeto-";
+const AREA_LISTA_PROJETOS = "projetos";
+const ehAreaProjeto = a => a.startsWith(PREFIXO_PROJETO);
 /* Áreas que ficam fora do resultado da casa na Visão geral (aparecem à parte). */
 const AREAS_FORA_DA_GERAL = ["mei"];
 
@@ -308,7 +313,9 @@ const $ = id => document.getElementById(id);
 const show = (el, on) => el.classList.toggle("hidden", !on);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const brl = c => (c/100).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
-const nomeArea = a => AREAS[a] || a;
+let catalogo = {};       // lista de projetos {id: {nome, tipo, ...}} (o mestre lê toda; os outros, só os seus)
+const nomeArea = a => AREAS[a] || (ehAreaProjeto(a) && catalogo[a.slice(PREFIXO_PROJETO.length)]
+  ? "Projeto: " + catalogo[a.slice(PREFIXO_PROJETO.length)].nome : a);
 const ehEntrada = i => CATEGORIAS_ENTRADA.includes(i.categoria);
 /* Lançamento manual = chave criada pelo app (push do Firebase, começa com "-").
    Os importados de fatura ou extrato têm chave própria e não mostram o botão de apagar. */
@@ -363,6 +370,10 @@ auth.onAuthStateChanged(async user => {
   if (souMestre) {
     minhasPerms = {};
     Object.keys(AREAS).forEach(a => minhasPerms[a] = "editar");
+    catalogo = {};
+    try { await migrarProjetos(); catalogo = (await base.child("areas/" + AREA_LISTA_PROJETOS + "/itens").get()).val() || {}; }
+    catch (e) { console.warn("projetos", e); }
+    Object.keys(catalogo).forEach(pid => minhasPerms[PREFIXO_PROJETO + pid] = "editar");
   } else {
     try { minhasPerms = (await base.child("permissoes/" + user.uid).get()).val() || {}; }
     catch (e) { minhasPerms = {}; }
@@ -371,13 +382,13 @@ auth.onAuthStateChanged(async user => {
   $("quem").textContent = (user.displayName || user.email || "") + (souMestre ? " · mestre" : "");
   show($("navPessoas"), souMestre);
   show($("navPendentes"), areasLancamento().some(a => minhasPerms[a] === "editar"));
-  show($("navProjetos"), !!minhasPerms["projetos"]);
+  show($("navProjetos"), souMestre || Object.keys(minhasPerms).some(ehAreaProjeto));
   montarSelects();
   tela("app");
   abrir("vPainel");
   if (souMestre) carregarPessoas();
   carregarPendentes();
-  if (minhasPerms["projetos"]) ligarProjetos();
+  ligarProjetos();
 });
 
 /* ---------- NAVEGAÇÃO ---------- */
@@ -389,8 +400,8 @@ function abrir(v){
   if (v==="vPendentes") carregarPendentes();
 }
 
-/* Áreas com lançamentos que a pessoa vê (sem a de projetos). */
-const areasLancamento = () => Object.keys(minhasPerms).filter(a => !AREAS_SEM_LANCAMENTOS.includes(a));
+/* Áreas com lançamentos que a pessoa vê (sem as de projetos). */
+const areasLancamento = () => Object.keys(minhasPerms).filter(a => !ehAreaProjeto(a) && a !== AREA_LISTA_PROJETOS);
 
 function montarSelects(){
   const areas = areasLancamento();
@@ -662,38 +673,84 @@ function desenharPendentes(){
 }
 
 /* ---------- PROJETOS E RESERVAS ----------
-   Cada projeto tem meta e prazo opcionais. As contribuições dizem quem guardou
-   (ou tirou) quanto e quando. Não são lançamentos do mês: não mexem no resultado do painel. */
+   Cada projeto é uma área própria ("projeto-{id}"): as regras do banco já fazem
+   valer a permissão de cada pessoa em cada projeto. Só o mestre cria projetos
+   (só ele pode escrever numa área em que ninguém tem permissão ainda).
+   As contribuições dizem quem guardou (ou tirou) quanto e quando. Não são
+   lançamentos do mês: não mexem no resultado do painel. */
 let projetos = {}, contribs = {}, nomesMembros = {}, ouvintesProj = [];
 
 function desligarProjetos(){ ouvintesProj.forEach(r => r.off()); ouvintesProj = []; projetos = {}; contribs = {}; }
 
+const podeProjeto = pid => minhasPerms[PREFIXO_PROJETO + pid] === "editar";
+
 function ligarProjetos(){
   desligarProjetos();
-  const pode = minhasPerms["projetos"] === "editar";
-  show($("pjNovoCard"), pode);
+  show($("pjNovoCard"), souMestre);
   base.child("membros").get().then(sn => {
     nomesMembros = {};
     sn.forEach(c => { nomesMembros[c.key] = (c.val() || {}).nome || "Sem nome"; });
     desenharProjetos();
   }).catch(() => {});
-  const rI = base.child("areas/projetos/itens"), rC = base.child("areas/projetos/contribuicoes");
-  ouvintesProj.push(rI, rC);
-  rI.on("value", sn => { projetos = sn.val() || {}; desenharProjetos(); },
-    () => { $("pjResumo").innerHTML = `<h2>Projetos e reservas</h2><div class="msg err">Sem permissão para ver os projetos.</div>`; });
-  rC.on("value", sn => { contribs = sn.val() || {}; desenharProjetos(); }, () => {});
+  const ids = Object.keys(minhasPerms).filter(ehAreaProjeto).map(a => a.slice(PREFIXO_PROJETO.length));
+  if (!ids.length) { desenharProjetos(); return; }
+  ids.forEach(pid => {
+    const r = base.child("areas/" + PREFIXO_PROJETO + pid);
+    ouvintesProj.push(r);
+    r.on("value", sn => {
+      const v = sn.val() || {};
+      if (v.info) { projetos[pid] = v.info; catalogo[pid] = Object.assign({}, catalogo[pid], {nome: v.info.nome, tipo: v.info.tipo}); }
+      else delete projetos[pid];
+      Object.keys(contribs).forEach(k => { if (k.startsWith(pid + "/")) delete contribs[k]; });
+      Object.entries(v.contribuicoes || {}).forEach(([cid, c]) => contribs[pid + "/" + cid] = Object.assign({projeto: pid}, c));
+      desenharProjetos();
+    }, () => { delete projetos[pid]; desenharProjetos(); });
+  });
+}
+
+/* Uma vez só, no app do mestre: passa os projetos do formato antigo
+   (todos juntos em "projetos/itens" e "projetos/contribuicoes") para uma área
+   por projeto, e troca a permissão antiga "projetos" de cada pessoa pela mesma
+   permissão em cada projeto, para ninguém ganhar nem perder acesso na troca.
+   Os dados antigos ficam guardados como estavam, marcados com "migrado". */
+async function migrarProjetos(){
+  const velho = (await base.child("areas/" + AREA_LISTA_PROJETOS).get()).val() || {};
+  const itens = velho.itens || {}, cs = velho.contribuicoes || {};
+  const pendentesMig = Object.keys(itens).filter(pid => !itens[pid].migrado);
+  const perms = (await base.child("permissoes").get()).val() || {};
+  const comVelha = Object.keys(perms).filter(uid => perms[uid] && perms[uid][AREA_LISTA_PROJETOS]);
+  if (!pendentesMig.length && !comVelha.length) return;
+  const mud = {};
+  pendentesMig.forEach(pid => {
+    const it = itens[pid];
+    mud[`areas/${PREFIXO_PROJETO}${pid}/info`] = {nome: it.nome || "Sem nome", tipo: it.tipo || "outro",
+      metaCentavos: it.metaCentavos || 0, prazo: it.prazo || "", arquivado: !!it.arquivado,
+      autor: it.autor || eu.uid, criadoEm: it.criadoEm || Date.now()};
+    Object.entries(cs).filter(([, c]) => c.projeto === pid).forEach(([cid, c]) => {
+      const n = Object.assign({}, c); delete n.projeto;
+      mud[`areas/${PREFIXO_PROJETO}${pid}/contribuicoes/${cid}`] = n;
+    });
+    mud[`areas/${AREA_LISTA_PROJETOS}/itens/${pid}/migrado`] = true;
+  });
+  comVelha.forEach(uid => {
+    Object.keys(itens).forEach(pid => {
+      if (!perms[uid][PREFIXO_PROJETO + pid]) mud[`permissoes/${uid}/${PREFIXO_PROJETO}${pid}`] = perms[uid][AREA_LISTA_PROJETOS];
+    });
+    mud[`permissoes/${uid}/${AREA_LISTA_PROJETOS}`] = null;
+  });
+  await base.update(mud);
 }
 
 /* Total guardado de um projeto, no geral e por pessoa (retirada desconta). */
 function somaProjeto(pid){
   let total = 0; const porPessoa = {}; const lista = [];
-  Object.entries(contribs).forEach(([cid, c]) => {
+  Object.entries(contribs).forEach(([k, c]) => {
     if (c.projeto !== pid) return;
     const v = (c.valorCentavos || 0) * (c.tipo === "retirada" ? -1 : 1);
     total += v;
     const q = c.quem || "Sem nome";
     porPessoa[q] = (porPessoa[q] || 0) + v;
-    lista.push(Object.assign({id: cid}, c));
+    lista.push(Object.assign({id: k}, c));
   });
   lista.sort((a,b) => (b.data||"").localeCompare(a.data||"") || (b.criadoEm||0)-(a.criadoEm||0));
   return {total, porPessoa, lista};
@@ -706,14 +763,13 @@ function mesesAte(prazo){
 }
 
 function desenharProjetos(){
-  const pode = minhasPerms["projetos"] === "editar";
   const ids = Object.keys(projetos);
   const ativos = ids.filter(p => !projetos[p].arquivado), arq = ids.filter(p => projetos[p].arquivado);
   const ordem = (a,b) => ((projetos[b].tipo === "emergencia") - (projetos[a].tipo === "emergencia"))
     || ((projetos[a].criadoEm||0) - (projetos[b].criadoEm||0));
   ativos.sort(ordem);
 
-  // Resumo: total guardado nos projetos ativos e quanto cada pessoa pôs.
+  // Resumo: total guardado nos projetos ativos que a pessoa vê e quanto cada um pôs.
   let total = 0; const porPessoa = {};
   ativos.forEach(p => { const s = somaProjeto(p); total += s.total;
     Object.entries(s.porPessoa).forEach(([q,v]) => porPessoa[q] = (porPessoa[q]||0) + v); });
@@ -721,12 +777,12 @@ function desenharProjetos(){
     + (ativos.length ? `<div class="big">${brl(total)}</div><div class="muted">guardado em ${ativos.length} projeto${ativos.length>1?"s":""}</div>`
       + Object.entries(porPessoa).sort((a,b) => b[1]-a[1]).map(([q,v]) =>
         `<div class="linha"><span>${esc(q)}</span><span>${v < 0 ? "−" : ""}${brl(Math.abs(v))}</span></div>`).join("")
-      : `<div class="muted">Nenhum projeto ainda.${pode ? " Crie o primeiro abaixo, por exemplo a reserva de emergência." : ""}</div>`);
+      : `<div class="muted">${souMestre ? "Nenhum projeto ainda. Crie o primeiro abaixo, por exemplo a reserva de emergência." : "Nenhum projeto liberado para você ainda."}</div>`);
 
-  $("pjLista").innerHTML = ativos.map(p => cartaoProjeto(p, pode)).join("");
+  $("pjLista").innerHTML = ativos.map(p => cartaoProjeto(p, podeProjeto(p))).join("");
   show($("pjArqCard"), arq.length > 0);
-  $("pjArquivados").innerHTML = arq.map(p => cartaoProjeto(p, pode)).join("");
-  show($("pjEmerg"), pode && !ids.some(p => projetos[p].tipo === "emergencia"));
+  $("pjArquivados").innerHTML = arq.map(p => cartaoProjeto(p, podeProjeto(p))).join("");
+  show($("pjEmerg"), souMestre && !Object.values(catalogo).some(c => c.tipo === "emergencia"));
   ligarBotoesProjetos();
 }
 
@@ -768,7 +824,7 @@ function cartaoProjeto(pid, pode){
       <label>Observação (opcional)</label><input type="text" class="cDesc" maxlength="80" placeholder="Ex.: parte do 13º">
       <button class="full cSalvar">Salvar contribuição</button><div class="cMsg"></div></details>` : ""}
     ${hist ? `<details><summary>Histórico (${s.lista.length})</summary>${hist}</details>` : ""}
-    ${pode ? `<details><summary>Editar</summary>
+    ${souMestre ? `<details><summary>Editar</summary>
       <label>Nome</label><input type="text" class="eNome" maxlength="60" value="${esc(pj.nome || "")}">
       <div class="row"><div><label>Meta (R$)</label><input type="text" class="eMeta" inputmode="decimal" value="${meta ? (meta/100).toFixed(2).replace(".", ",") : ""}" placeholder="sem meta"></div>
         <div><label>Até</label><input type="month" class="ePrazo" value="${esc(pj.prazo || "")}"></div></div>
@@ -788,18 +844,19 @@ function ligarBotoesProjetos(){
       if (!valor) { msg(q(".cMsg"), "Confira o valor.", "err"); return; }
       if (!quem) { msg(q(".cMsg"), "Diga quem guardou.", "err"); return; }
       const uidQuem = Object.keys(nomesMembros).find(u => nomesMembros[u] === quem);
-      const nova = { projeto: pid, quem, tipo: q(".cTipo").value, valorCentavos: valor,
+      const nova = { quem, tipo: q(".cTipo").value, valorCentavos: valor,
         data: q(".cData").value || hojeISO(), descricao: q(".cDesc").value.trim().slice(0,80),
         autor: eu.uid, criadoEm: firebase.database.ServerValue.TIMESTAMP };
       if (uidQuem) nova.quemUid = uidQuem;
       q(".cSalvar").disabled = true;
-      try { await base.child("areas/projetos/contribuicoes").push(nova); }
+      try { await base.child(`areas/${PREFIXO_PROJETO}${pid}/contribuicoes`).push(nova); }
       catch (e) { q(".cSalvar").disabled = false; msg(q(".cMsg"), "Não deu para salvar: sem permissão para editar os projetos.", "err"); }
     };
     el.querySelectorAll("[data-delc]").forEach(b => b.onclick = async () => {
       const c = contribs[b.dataset.delc] || {};
       if (!confirm(`Apagar a contribuição de ${c.quem || "alguém"} de ${brl(c.valorCentavos||0)}? Não dá para desfazer.`)) return;
-      try { await base.child("areas/projetos/contribuicoes/" + b.dataset.delc).remove(); }
+      const [p2, cid] = b.dataset.delc.split("/");
+      try { await base.child(`areas/${PREFIXO_PROJETO}${p2}/contribuicoes/${cid}`).remove(); }
       catch (e) { alert("Não deu para apagar: sem permissão."); }
     });
     if (q(".eSalvar")) q(".eSalvar").onclick = async () => {
@@ -807,11 +864,17 @@ function ligarBotoesProjetos(){
       if (!nome) { q(".eNome").focus(); return; }
       const metaTxt = q(".eMeta").value.trim(), meta = metaTxt ? lerValor(metaTxt) : 0;
       if (metaTxt && !meta) { alert("Confira a meta."); return; }
-      try { await base.child("areas/projetos/itens/" + pid).update({nome, metaCentavos: meta || 0, prazo: q(".ePrazo").value || ""}); }
+      try { await base.update({
+        [`areas/${PREFIXO_PROJETO}${pid}/info/nome`]: nome,
+        [`areas/${PREFIXO_PROJETO}${pid}/info/metaCentavos`]: meta || 0,
+        [`areas/${PREFIXO_PROJETO}${pid}/info/prazo`]: q(".ePrazo").value || "",
+        [`areas/${AREA_LISTA_PROJETOS}/itens/${pid}/nome`]: nome }); }
       catch (e) { alert("Não deu para salvar: sem permissão."); }
     };
     if (q(".eArq")) q(".eArq").onclick = async () => {
-      try { await base.child("areas/projetos/itens/" + pid + "/arquivado").set(!pj.arquivado); }
+      try { await base.update({
+        [`areas/${PREFIXO_PROJETO}${pid}/info/arquivado`]: !pj.arquivado,
+        [`areas/${AREA_LISTA_PROJETOS}/itens/${pid}/arquivado`]: !pj.arquivado }); }
       catch (e) { alert("Não deu para mudar: sem permissão."); }
     };
   });
@@ -834,11 +897,17 @@ $("fProj").onsubmit = async ev => {
   if (!nome) { msg($("pjMsg"), "Dê um nome.", "err"); return; }
   if (metaTxt && !meta) { msg($("pjMsg"), "Confira a meta.", "err"); return; }
   try {
-    await base.child("areas/projetos/itens").push({ nome, tipo: $("pjTipo").value, metaCentavos: meta || 0,
-      prazo: $("pjPrazo").value || "", arquivado: false, autor: eu.uid, criadoEm: firebase.database.ServerValue.TIMESTAMP });
-    msg($("pjMsg"), nome + " foi criado.", "ok");
+    const pid = base.child(`areas/${AREA_LISTA_PROJETOS}/itens`).push().key;
+    const info = { nome, tipo: $("pjTipo").value, metaCentavos: meta || 0, prazo: $("pjPrazo").value || "",
+      arquivado: false, autor: eu.uid, criadoEm: firebase.database.ServerValue.TIMESTAMP };
+    await base.update({ [`areas/${AREA_LISTA_PROJETOS}/itens/${pid}`]: {nome, tipo: info.tipo, arquivado: false, migrado: true, criadoEm: info.criadoEm},
+      [`areas/${PREFIXO_PROJETO}${pid}/info`]: info });
+    catalogo[pid] = {nome, tipo: info.tipo, criadoEm: Date.now()};
+    minhasPerms[PREFIXO_PROJETO + pid] = "editar";
+    ligarProjetos(); carregarPessoas();
+    msg($("pjMsg"), nome + " foi criado. Na aba Pessoas, escolha quem vê ou edita.", "ok");
     $("pjNome").value = $("pjMeta").value = $("pjPrazo").value = ""; dicaProjeto();
-  } catch (e) { msg($("pjMsg"), "Não deu para criar: sem permissão para editar os projetos.", "err"); }
+  } catch (e) { msg($("pjMsg"), "Não deu para criar: só o mestre cria projetos.", "err"); }
 };
 
 /* ---------- PESSOAS (mestre) ---------- */
@@ -859,7 +928,9 @@ async function carregarPessoas(){
   const membros = mSnap.val() || {}, perms = pSnap.val() || {};
   const html = Object.entries(membros).map(([uid, m]) => {
     const mestre = uid === eu.uid;
-    const linhas = Object.keys(AREAS).map(a => {
+    const chaves = Object.keys(AREAS).concat(Object.keys(catalogo)
+      .sort((x,y) => (catalogo[x].criadoEm||0) - (catalogo[y].criadoEm||0)).map(pid => PREFIXO_PROJETO + pid));
+    const linhas = chaves.map(a => {
       const atual = (perms[uid] || {})[a] || "";
       return `<div class="perm"><span>${esc(nomeArea(a))}</span>
         <select data-uid="${esc(uid)}" data-area="${esc(a)}" ${mestre ? "disabled" : ""}>

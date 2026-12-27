@@ -8,7 +8,7 @@ App de controle financeiro da família, em HTML único. Login com Google e dados
 - Painel do mês: total, total por categoria e lista de lançamentos, por área.
 - Pessoas (só o mestre): cadastrar pelo código e marcar, área por área, sem acesso, ver ou editar.
 
-Áreas desta versão: Casa, Cartão, Conta Santander, Investimentos da família, Investimentos pessoais, MEI (conta da empresa), Mesada do Pedro, Mesada da Sophia e Projetos e reservas (lista `AREAS` no começo do script). Uma área sem permissão não aparece para a pessoa em lugar nenhum.
+Áreas desta versão: Casa, Cartão, Conta Santander, Investimentos da família, Investimentos pessoais, MEI (conta da empresa), Mesada do Pedro e Mesada da Sophia (lista `AREAS` no começo do script), mais uma área por projeto. Uma área sem permissão não aparece para a pessoa em lugar nenhum.
 
 Investimentos: a área antiga `investimentos` virou "Investimentos da família" (mesma chave, então o que já estava gravado e as permissões já marcadas continuam valendo para ela). "Investimentos pessoais" (`investimentos-pessoais`) é nova e começa sem acesso para todos.
 
@@ -16,7 +16,11 @@ MEI: área `mei`, com as categorias Receita da MEI (entrada) e Despesas da MEI (
 
 Pendentes: a aba lista tudo o que está na categoria Outros (ou sem categoria conhecida), de todos os meses, nas áreas em que a pessoa pode editar. Escolhe a categoria, completa a descrição se quiser, e salva; o lançamento sai da lista. O número na aba mostra quantos faltam. Só a categoria e a descrição são gravadas.
 
-Projetos e reservas: aba própria (área `projetos`, sem lançamentos do mês). Cada projeto tem nome, tipo (reserva de emergência, compra, construção ou reforma, viagem, outra reserva, outro), meta e prazo opcionais. As contribuições dizem quem guardou ou tirou quanto e quando; o app soma o total, o quanto falta, quanto precisa por mês até o prazo e a parte de cada pessoa. Quem lança pode escolher qualquer membro ou digitar outro nome (por exemplo, os filhos antes de terem conta). Projetos concluídos podem ser arquivados. As contribuições não entram no resultado do painel. Banco: `areas/projetos/itens/{id}` e `areas/projetos/contribuicoes/{id}`; as regras atuais já cobrem, porque valem por área.
+Projetos e reservas: aba própria. Cada projeto tem nome, tipo (reserva de emergência, compra, construção ou reforma, viagem, outra reserva, outro), meta e prazo opcionais. As contribuições dizem quem guardou ou tirou quanto e quando; o app soma o total, o quanto falta, quanto precisa por mês até o prazo e a parte de cada pessoa. Quem lança pode escolher qualquer membro ou digitar outro nome (por exemplo, os filhos antes de terem conta). As contribuições não entram no resultado do painel.
+
+Permissão por projeto: cada projeto é uma área própria no banco (`areas/projeto-{id}/info` e `areas/projeto-{id}/contribuicoes/{id}`), então as regras atuais já fazem valer quem vê e quem edita cada um, sem mudar as regras. Na aba Pessoas cada projeto tem a sua linha (Sem acesso, Ver, Editar); quem não tem acesso a um projeto não o vê. Editar deixa lançar contribuições. Criar projetos, mudar nome, meta e prazo e arquivar é só do mestre (pelas regras, só o mestre escreve numa área em que ninguém tem permissão ainda). A lista de projetos fica em `areas/projetos/itens`, que só o mestre lê.
+
+Troca do formato antigo: na primeira vez que o mestre abre esta versão, o app copia os projetos e contribuições do formato antigo (todos juntos em `areas/projetos`) para uma área por projeto, e troca a permissão antiga "Projetos e reservas" de cada pessoa pela mesma permissão em cada projeto, para ninguém ganhar nem perder acesso. Os dados antigos ficam guardados, marcados com `migrado`.
 
 Entradas: o banco só guarda valores positivos, então o que separa entrada de gasto é a categoria. As categorias Salário, Rendimentos, Outras entradas e Entradas extras (lista `CATEGORIAS_ENTRADA`) contam como entrada. Numa área com entradas, o painel mostra o saldo do mês (entradas menos saídas). Entradas extras (13º, férias, estornos, valores avulsos) aparecem à parte na Visão geral, com o resultado do mês sem elas.
 
