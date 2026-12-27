@@ -18,6 +18,9 @@ Apagar: só os lançamentos feitos à mão no app mostram o botão, e ele pede c
 
 Saldo real da conta: gravado à mão em `areas/{area}/saldo` = `{valorCentavos, data}`, a partir do extrato. Ele não é calculado pelos lançamentos.
 
+## Instalar no celular
+No Chrome do Android: abrir o app, menu ⋮ > Instalar app (ou Adicionar à tela inicial). No iPhone, pelo Safari: Compartilhar > Adicionar à Tela de Início. Arquivos: `manifest.webmanifest`, `sw.js` (só guarda a página para abrir sem internet; dados ficam no Firebase) e a pasta `icons/`.
+
 ## Arquivos
 - `index.html`: o app inteiro.
 - `regras-database.json`: as regras que devem estar publicadas, com duas adições sugeridas (índice por data e checagem do formato de cada lançamento). As adições não mudam quem vê o quê.
