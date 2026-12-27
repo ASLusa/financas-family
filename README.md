@@ -8,7 +8,14 @@ App de controle financeiro da família, em HTML único. Login com Google e dados
 - Painel do mês: total, total por categoria e lista de lançamentos, por área.
 - Pessoas (só o mestre): cadastrar pelo código e marcar, área por área, sem acesso, ver ou editar.
 
-Áreas desta versão: Casa, Cartão, Conta Santander, Investimentos da família, Investimentos pessoais, MEI (conta da empresa), Mesada do Pedro e Mesada da Sophia (lista `AREAS` no começo do script), mais uma área por projeto. Uma área sem permissão não aparece para a pessoa em lugar nenhum.
+Áreas desta versão, agrupadas por pessoa (listas `AREAS` e `GRUPOS_AREAS` no começo do script), mais uma área por projeto:
+- Casa e Alex: Casa, Cartão, Conta Santander, Investimentos da família, Investimentos pessoais.
+- Empresa: MEI (conta da empresa).
+- Indiara: conta, cartão e investimentos dela (`indiara-conta`, `indiara-cartao`, `indiara-investimentos`).
+- Pedro: conta Nubank e mesada (chave antiga `mesada-pedro`, então os lançamentos e permissões de antes continuam) e caixinha e investimentos (`pedro-investimentos`).
+- Sophia: igual ao Pedro (`mesada-sophia` e `sophia-investimentos`).
+
+As áreas novas começam sem acesso; o mestre vê e edita todas. A categoria de entrada "Mesada recebida" serve para a mesada na área do filho. Na Visão geral, as áreas dos filhos ficam à parte, como a MEI, para a mesada não contar duas vezes (sai da conta da casa e entra na do filho); para quem só vê as próprias áreas, elas entram normalmente. Uma área sem permissão não aparece para a pessoa em lugar nenhum.
 
 Investimentos: a área antiga `investimentos` virou "Investimentos da família" (mesma chave, então o que já estava gravado e as permissões já marcadas continuam valendo para ela). "Investimentos pessoais" (`investimentos-pessoais`) é nova e começa sem acesso para todos.
 

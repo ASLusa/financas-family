@@ -254,10 +254,11 @@ const FIREBASE_CONFIG = {
    o mestre à mão no painel do Firebase (veja o LEIA-ME). */
 const FAMILIA_ID = "lusa";
 
-/* Áreas do app. A chave vai para o banco (sem acento nem espaço). */
 /* Áreas do app. A chave vai para o banco (sem acento nem espaço).
    "investimentos" continua com a mesma chave (agora é a parte da família),
-   para não mexer no que já está gravado nem nas permissões já marcadas. */
+   para não mexer no que já está gravado nem nas permissões já marcadas.
+   As áreas de cada filho guardam a chave antiga ("mesada-pedro", "mesada-sophia"),
+   para os lançamentos e as permissões que já existiam continuarem valendo. */
 const AREAS = {
   "casa":                   "Casa",
   "cartao":                 "Cartão",
@@ -265,15 +266,33 @@ const AREAS = {
   "investimentos":          "Investimentos da família",
   "investimentos-pessoais": "Investimentos pessoais",
   "mei":                    "MEI (conta da empresa)",
-  "mesada-pedro":           "Mesada do Pedro",
-  "mesada-sophia":          "Mesada da Sophia"
+  "indiara-conta":          "Indiara · conta",
+  "indiara-cartao":         "Indiara · cartão",
+  "indiara-investimentos":  "Indiara · investimentos",
+  "mesada-pedro":           "Pedro · conta Nubank e mesada",
+  "pedro-investimentos":    "Pedro · caixinha e investimentos",
+  "mesada-sophia":          "Sophia · conta Nubank e mesada",
+  "sophia-investimentos":   "Sophia · caixinha e investimentos"
 };
+/* Como as áreas aparecem agrupadas (na aba Pessoas e nas listas de área). */
+const GRUPOS_AREAS = [
+  ["Casa e Alex", ["casa","cartao","conta-santander","investimentos","investimentos-pessoais"]],
+  ["Empresa",     ["mei"]],
+  ["Indiara",     ["indiara-conta","indiara-cartao","indiara-investimentos"]],
+  ["Pedro",       ["mesada-pedro","pedro-investimentos"]],
+  ["Sophia",      ["mesada-sophia","sophia-investimentos"]]
+];
+const grupoDe = a => (GRUPOS_AREAS.find(([, ks]) => ks.includes(a)) || ["Outras"])[0];
 /* Projetos: área "projeto-{id}" para cada um; a lista fica em "projetos" (só o mestre). */
 const PREFIXO_PROJETO = "projeto-";
 const AREA_LISTA_PROJETOS = "projetos";
 const ehAreaProjeto = a => a.startsWith(PREFIXO_PROJETO);
-/* Áreas que ficam fora do resultado da casa na Visão geral (aparecem à parte). */
-const AREAS_FORA_DA_GERAL = ["mei"];
+/* Áreas que ficam fora do resultado da casa na Visão geral (aparecem à parte).
+   A mesada que sai da conta da casa entra na área do filho: contar as duas seria duplicar.
+   Para quem só vê áreas desta lista (por exemplo, um filho), elas entram normalmente. */
+const AREAS_FORA_DA_GERAL = ["mei","mesada-pedro","pedro-investimentos","mesada-sophia","sophia-investimentos"];
+const foraDaGeralPara = a => AREAS_FORA_DA_GERAL.includes(a)
+  && areasLancamento().some(x => !AREAS_FORA_DA_GERAL.includes(x));
 
 const CATEGORIAS = ["Mercado","Combustível","Farmácia","Contas da casa","Escola",
   "Saúde","Lazer","Assinaturas","Vestuário","Mesada","Carro","Impostos","Família",
@@ -283,7 +302,7 @@ const CATEGORIA_PENDENTE = "Outros";
 
 /* Entradas (dinheiro que entra). O banco só guarda valores positivos:
    o que diz se é entrada ou gasto é a categoria. */
-const CATEGORIAS_ENTRADA = ["Salário","Rendimentos","Outras entradas","Entradas extras","Receita da MEI"];
+const CATEGORIAS_ENTRADA = ["Salário","Rendimentos","Outras entradas","Entradas extras","Receita da MEI","Mesada recebida"];
 
 /* Tipos de projeto ou reserva. */
 const TIPOS_PROJETO = {
@@ -401,15 +420,26 @@ function abrir(v){
 }
 
 /* Áreas com lançamentos que a pessoa vê (sem as de projetos). */
-const areasLancamento = () => Object.keys(minhasPerms).filter(a => !ehAreaProjeto(a) && a !== AREA_LISTA_PROJETOS);
+const ordemArea = a => { const i = Object.keys(AREAS).indexOf(a); return i < 0 ? 999 : i; };
+const areasLancamento = () => Object.keys(minhasPerms).filter(a => !ehAreaProjeto(a) && a !== AREA_LISTA_PROJETOS)
+  .sort((x,y) => ordemArea(x) - ordemArea(y));
+
+/* <option> das áreas, em grupos por pessoa quando há mais de um grupo. */
+function opcoesAgrupadas(areas){
+  const grupos = [];
+  areas.forEach(a => { const g = grupoDe(a); let x = grupos.find(y => y[0] === g); if (!x) grupos.push(x = [g, []]); x[1].push(a); });
+  const op = a => `<option value="${esc(a)}">${esc(nomeArea(a))}</option>`;
+  return grupos.length > 1 ? grupos.map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(op).join("")}</optgroup>`).join("")
+    : areas.map(op).join("");
+}
 
 function montarSelects(){
   const areas = areasLancamento();
   const editaveis = areas.filter(a => minhasPerms[a] === "editar");
   $("pArea").innerHTML = (areas.length > 1 ? `<option value="geral">Visão geral (todas as áreas)</option>` : "")
-    + areas.map(a => `<option value="${esc(a)}">${esc(nomeArea(a))}</option>`).join("")
+    + opcoesAgrupadas(areas)
     || `<option value="">Nenhuma área liberada</option>`;
-  $("lArea").innerHTML = editaveis.map(a => `<option value="${esc(a)}">${esc(nomeArea(a))}</option>`).join("");
+  $("lArea").innerHTML = opcoesAgrupadas(editaveis);
   $("lCat").innerHTML = `<optgroup label="Gastos">${CATEGORIAS.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`
     + `<optgroup label="Entradas">${CATEGORIAS_ENTRADA.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`;
   $("pMes").value = hojeISO().slice(0,7);
@@ -450,8 +480,8 @@ function carregarPainel(){
       const todos = [].concat(...Object.values(porArea));
       todos.sort((a,b) => (b.data||"").localeCompare(a.data||"") || (b.criadoEm||0)-(a.criadoEm||0));
       // A MEI (e outras áreas de fora) não entra no resultado da casa: aparece à parte.
-      foraDaGeral = todos.filter(i => AREAS_FORA_DA_GERAL.includes(i.area));
-      desenharPainel(todos.filter(i => !AREAS_FORA_DA_GERAL.includes(i.area)), "geral");
+      foraDaGeral = todos.filter(i => foraDaGeralPara(i.area));
+      desenharPainel(todos.filter(i => !foraDaGeralPara(i.area)), "geral");
     };
     areasLer.forEach(a => {
       const q = base.child("areas/" + a + "/lancamentos").orderByChild("data").startAt(mes + "-01").endAt(mes + "-31");
@@ -540,7 +570,7 @@ function desenharResumoGeral(itens, area){
     if (temCartao) html += `<div class="muted" style="margin-top:6px">O débito da fatura na conta não entra, para o cartão não contar duas vezes.</div>`;
     if (temOutros && !temCartao && minhasPerms["cartao"])
       html += `<div class="aviso">A fatura do cartão deste mês ainda não foi lançada, então o resultado está sem os gastos do cartão.</div>`;
-    AREAS_FORA_DA_GERAL.filter(a => minhasPerms[a]).forEach(a => {
+    AREAS_FORA_DA_GERAL.filter(a => minhasPerms[a] && foraDaGeralPara(a)).forEach(a => {
       const doA = foraDaGeral.filter(i => i.area === a);
       if (!doA.length) return;
       const e = doA.filter(ehEntrada).reduce((s,i) => s + (i.valorCentavos||0), 0);
@@ -930,9 +960,13 @@ async function carregarPessoas(){
     const mestre = uid === eu.uid;
     const chaves = Object.keys(AREAS).concat(Object.keys(catalogo)
       .sort((x,y) => (catalogo[x].criadoEm||0) - (catalogo[y].criadoEm||0)).map(pid => PREFIXO_PROJETO + pid));
+    let grupoAnt = "";
     const linhas = chaves.map(a => {
       const atual = (perms[uid] || {})[a] || "";
-      return `<div class="perm"><span>${esc(nomeArea(a))}</span>
+      const g = ehAreaProjeto(a) ? "Projetos" : grupoDe(a);
+      const tit = g !== grupoAnt ? `<div class="muted" style="margin:14px 0 2px;font-weight:600">${esc(g)}</div>` : "";
+      grupoAnt = g;
+      return tit + `<div class="perm"><span>${esc(nomeArea(a).replace(/^(Indiara|Pedro|Sophia) · |^Projeto: /, ""))}</span>
         <select data-uid="${esc(uid)}" data-area="${esc(a)}" ${mestre ? "disabled" : ""}>
           <option value="" ${atual===""?"selected":""}>Sem acesso</option>
           <option value="ver" ${atual==="ver"?"selected":""}>Ver</option>
