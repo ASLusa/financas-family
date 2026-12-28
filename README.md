@@ -8,14 +8,24 @@ App de controle financeiro da família, em HTML único. Login com Google e dados
 - Painel do mês: total, total por categoria e lista de lançamentos, por área.
 - Pessoas (só o mestre): cadastrar pelo código e marcar, área por área, sem acesso, ver ou editar.
 
-Áreas desta versão, agrupadas por pessoa (listas `AREAS` e `GRUPOS_AREAS` no começo do script), mais uma área por projeto:
-- Casa e Alex: Casa, Cartão, Conta Santander, Investimentos da família, Investimentos pessoais.
-- Empresa: MEI (conta da empresa).
+Áreas desta versão, agrupadas por pessoa (listas `AREAS` e `GRUPOS_AREAS` no começo do script). A pessoa diz de quem é a conta; a categoria diz para que foi o gasto.
+- Alex: conta Santander, cartão e investimentos pessoais (chaves antigas `conta-santander`, `cartao`, `investimentos-pessoais`; só o nome e o grupo mudaram).
 - Indiara: conta, cartão e investimentos dela (`indiara-conta`, `indiara-cartao`, `indiara-investimentos`).
-- Pedro: conta Nubank e mesada (chave antiga `mesada-pedro`, então os lançamentos e permissões de antes continuam) e caixinha e investimentos (`pedro-investimentos`).
+- Pedro: conta Nubank e mesada (chave antiga `mesada-pedro`) e caixinha e investimentos (`pedro-investimentos`).
 - Sophia: igual ao Pedro (`mesada-sophia` e `sophia-investimentos`).
+- Família: Casa, Investimentos da família (chave `investimentos`) e os projetos e reservas.
+- Empresa: MEI (conta da empresa).
 
-As áreas novas começam sem acesso; o mestre vê e edita todas. A categoria de entrada "Mesada recebida" serve para a mesada na área do filho. Na Visão geral, as áreas dos filhos ficam à parte, como a MEI, para a mesada não contar duas vezes (sai da conta da casa e entra na do filho); para quem só vê as próprias áreas, elas entram normalmente. Uma área sem permissão não aparece para a pessoa em lugar nenhum.
+Nenhuma chave mudou com a reorganização, então os lançamentos e as permissões continuam iguais. As áreas novas começam sem acesso; o mestre vê e edita todas, e só ele muda as permissões.
+
+Categorias: "Bichos de estimação" é um gasto. "Mesada recebida" é a entrada da mesada na área do filho. "Pagamento de fatura" e "Transferência entre contas" (lista `CATEGORIAS_TRANSFERENCIA`) são dinheiro que só muda de lugar: aparecem na lista, mas não somam em lugar nenhum.
+
+Painel:
+- "Visão geral da casa": as áreas de Alex, Indiara e Família. A MEI e as áreas dos filhos aparecem em linhas à parte, para a mesada não contar duas vezes; para quem só vê as próprias áreas, elas entram normalmente.
+- "Todas as pessoas, por categoria": soma todas as áreas que a pessoa vê, menos a MEI, sem a mesada (que só passa de uma conta para outra). Serve para ver, por exemplo, o total de Bichos de estimação somando o cartão do Alex e a conta do Pedro.
+- Os gastos do cartão contam pela fatura; o débito da fatura na conta não é lançado ou fica em "Pagamento de fatura". As contribuições aos projetos não entram em nenhum total do painel.
+
+Uma área sem permissão não aparece para a pessoa em lugar nenhum.
 
 Investimentos: a área antiga `investimentos` virou "Investimentos da família" (mesma chave, então o que já estava gravado e as permissões já marcadas continuam valendo para ela). "Investimentos pessoais" (`investimentos-pessoais`) é nova e começa sem acesso para todos.
 

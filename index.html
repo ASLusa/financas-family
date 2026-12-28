@@ -258,29 +258,34 @@ const FAMILIA_ID = "lusa";
    "investimentos" continua com a mesma chave (agora é a parte da família),
    para não mexer no que já está gravado nem nas permissões já marcadas.
    As áreas de cada filho guardam a chave antiga ("mesada-pedro", "mesada-sophia"),
-   para os lançamentos e as permissões que já existiam continuarem valendo. */
+   para os lançamentos e as permissões que já existiam continuarem valendo.
+   As áreas do Alex também guardam as chaves antigas ("cartao", "conta-santander",
+   "investimentos-pessoais"); só o nome e o grupo mudaram. */
 const AREAS = {
-  "casa":                   "Casa",
-  "cartao":                 "Cartão",
-  "conta-santander":        "Conta Santander",
-  "investimentos":          "Investimentos da família",
-  "investimentos-pessoais": "Investimentos pessoais",
-  "mei":                    "MEI (conta da empresa)",
+  "conta-santander":        "Alex · conta Santander",
+  "cartao":                 "Alex · cartão",
+  "investimentos-pessoais": "Alex · investimentos pessoais",
   "indiara-conta":          "Indiara · conta",
   "indiara-cartao":         "Indiara · cartão",
   "indiara-investimentos":  "Indiara · investimentos",
   "mesada-pedro":           "Pedro · conta Nubank e mesada",
   "pedro-investimentos":    "Pedro · caixinha e investimentos",
   "mesada-sophia":          "Sophia · conta Nubank e mesada",
-  "sophia-investimentos":   "Sophia · caixinha e investimentos"
+  "sophia-investimentos":   "Sophia · caixinha e investimentos",
+  "casa":                   "Casa",
+  "investimentos":          "Investimentos da família",
+  "mei":                    "MEI (conta da empresa)"
 };
-/* Como as áreas aparecem agrupadas (na aba Pessoas e nas listas de área). */
+/* Como as áreas aparecem agrupadas (na aba Pessoas e nas listas de área).
+   Família: o que é de todos (casa, investimentos da família e os projetos e reservas).
+   Cada pessoa: as contas dela. A categoria diz para que foi o gasto. */
 const GRUPOS_AREAS = [
-  ["Casa e Alex", ["casa","cartao","conta-santander","investimentos","investimentos-pessoais"]],
-  ["Empresa",     ["mei"]],
-  ["Indiara",     ["indiara-conta","indiara-cartao","indiara-investimentos"]],
-  ["Pedro",       ["mesada-pedro","pedro-investimentos"]],
-  ["Sophia",      ["mesada-sophia","sophia-investimentos"]]
+  ["Alex",    ["conta-santander","cartao","investimentos-pessoais"]],
+  ["Indiara", ["indiara-conta","indiara-cartao","indiara-investimentos"]],
+  ["Pedro",   ["mesada-pedro","pedro-investimentos"]],
+  ["Sophia",  ["mesada-sophia","sophia-investimentos"]],
+  ["Família", ["casa","investimentos"]],
+  ["Empresa", ["mei"]]
 ];
 const grupoDe = a => (GRUPOS_AREAS.find(([, ks]) => ks.includes(a)) || ["Outras"])[0];
 /* Projetos: área "projeto-{id}" para cada um; a lista fica em "projetos" (só o mestre). */
@@ -295,8 +300,14 @@ const foraDaGeralPara = a => AREAS_FORA_DA_GERAL.includes(a)
   && areasLancamento().some(x => !AREAS_FORA_DA_GERAL.includes(x));
 
 const CATEGORIAS = ["Mercado","Combustível","Farmácia","Contas da casa","Escola",
-  "Saúde","Lazer","Assinaturas","Vestuário","Mesada","Carro","Impostos","Família",
+  "Saúde","Lazer","Assinaturas","Vestuário","Bichos de estimação","Mesada","Carro","Impostos","Família",
   "Despesas da MEI","Outros"];
+/* Dinheiro que só muda de lugar dentro da família: não soma como gasto nem como entrada
+   em lugar nenhum (por exemplo, o débito da fatura na conta, se for lançado). */
+const CATEGORIAS_TRANSFERENCIA = ["Pagamento de fatura","Transferência entre contas"];
+const contaNoTotal = i => !CATEGORIAS_TRANSFERENCIA.includes(i.categoria);
+/* A mesada sai da conta de um e entra na do filho: na visão "Todas as pessoas" ela não conta. */
+const CATEGORIAS_MESADA = ["Mesada","Mesada recebida"];
 /* Categoria que manda o lançamento para a aba Pendentes. */
 const CATEGORIA_PENDENTE = "Outros";
 
@@ -436,12 +447,16 @@ function opcoesAgrupadas(areas){
 function montarSelects(){
   const areas = areasLancamento();
   const editaveis = areas.filter(a => minhasPerms[a] === "editar");
-  $("pArea").innerHTML = (areas.length > 1 ? `<option value="geral">Visão geral (todas as áreas)</option>` : "")
+  const temTodos = areas.some(a => AREAS_FORA_DA_GERAL.includes(a) && a !== "mei")
+    && areas.some(a => !AREAS_FORA_DA_GERAL.includes(a));
+  $("pArea").innerHTML = (areas.length > 1 ? `<option value="geral">Visão geral da casa</option>` : "")
+    + (temTodos ? `<option value="todos">Todas as pessoas, por categoria</option>` : "")
     + opcoesAgrupadas(areas)
     || `<option value="">Nenhuma área liberada</option>`;
   $("lArea").innerHTML = opcoesAgrupadas(editaveis);
   $("lCat").innerHTML = `<optgroup label="Gastos">${CATEGORIAS.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`
-    + `<optgroup label="Entradas">${CATEGORIAS_ENTRADA.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`;
+    + `<optgroup label="Entradas">${CATEGORIAS_ENTRADA.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`
+    + `<optgroup label="Transferências (não somam)">${CATEGORIAS_TRANSFERENCIA.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`;
   $("pMes").value = hojeISO().slice(0,7);
   $("lData").value = hojeISO();
   $("pdArea").innerHTML = (editaveis.length > 1 ? `<option value="">Todas as áreas</option>` : "")
@@ -471,15 +486,23 @@ function carregarPainel(){
   $("pFiltro").value = "";
   foraDaGeral = [];
   if (!area || !mes) { desenharPainel([], area); return; }
-  const areasLer = area === "geral" ? areasLancamento() : [area];
+  const todasPessoas = area === "todos";
+  const areasLer = area === "geral" ? areasLancamento()
+    : todasPessoas ? areasLancamento().filter(a => a !== "mei") : [area];
   areasLer.forEach(a => base.child("areas/" + a + "/saldo").get()
     .then(sn => { if (sn.exists()) { saldos[a] = sn.val(); redesenhar(); } }).catch(() => {}));
-  if (area === "geral") {
+  if (area === "geral" || todasPessoas) {
     const porArea = {};
     const redesenharGeral = () => {
       const todos = [].concat(...Object.values(porArea));
       todos.sort((a,b) => (b.data||"").localeCompare(a.data||"") || (b.criadoEm||0)-(a.criadoEm||0));
       // A MEI (e outras áreas de fora) não entra no resultado da casa: aparece à parte.
+      if (todasPessoas) {
+        // Todo mundo junto, sem a MEI e sem a mesada (que só passa de uma conta para outra).
+        foraDaGeral = [];
+        desenharPainel(todos.filter(i => !CATEGORIAS_MESADA.includes(i.categoria)), "todos");
+        return;
+      }
       foraDaGeral = todos.filter(i => foraDaGeralPara(i.area));
       desenharPainel(todos.filter(i => !foraDaGeralPara(i.area)), "geral");
     };
@@ -507,12 +530,15 @@ function carregarPainel(){
 }
 
 function desenharPainel(itens, area){
-  const entradas = itens.filter(ehEntrada).reduce((s,i) => s + (i.valorCentavos||0), 0);
-  const saidas = itens.filter(i => !ehEntrada(i)).reduce((s,i) => s + (i.valorCentavos||0), 0);
+  const somam = itens.filter(contaNoTotal);
+  const entradas = somam.filter(ehEntrada).reduce((s,i) => s + (i.valorCentavos||0), 0);
+  const saidas = somam.filter(i => !ehEntrada(i)).reduce((s,i) => s + (i.valorCentavos||0), 0);
   ultimos = {itens, area};
-  const geral = area === "geral";
-  const qtd = itens.length ? `${itens.length} lançamento${itens.length>1?"s":""} em ${geral ? "todas as áreas" : nomeArea(area)}` : "Nenhum lançamento";
-  $("pTitulo").textContent = geral ? "Resultado do mês (entradas − todas as saídas)"
+  const todasPessoas = area === "todos";
+  const geral = area === "geral" || todasPessoas;
+  const qtd = itens.length ? `${itens.length} lançamento${itens.length>1?"s":""} em ${todasPessoas ? "todas as pessoas" : geral ? "todas as áreas da casa" : nomeArea(area)}` : "Nenhum lançamento";
+  $("pTitulo").textContent = todasPessoas ? "Todas as pessoas: entradas − saídas do mês"
+    : geral ? "Resultado do mês da casa (entradas − todas as saídas)"
     : entradas > 0 ? "Saldo do mês (entradas − saídas)" : "Total do mês";
   desenharResumoGeral(itens, area);
   if (entradas > 0 || geral) {
@@ -525,17 +551,18 @@ function desenharPainel(itens, area){
 
   const porCat = {};
   itens.forEach(i => porCat[i.categoria||"Outros"] = (porCat[i.categoria||"Outros"]||0) + (i.valorCentavos||0));
-  const cats = Object.entries(porCat).sort((a,b) =>
-    (CATEGORIAS_ENTRADA.includes(b[0]) - CATEGORIAS_ENTRADA.includes(a[0])) || b[1]-a[1]);
+  const transf = c => CATEGORIAS_TRANSFERENCIA.includes(c);
+  const cats = Object.entries(porCat).sort((a,b) => (transf(a[0]) - transf(b[0]))
+    || (CATEGORIAS_ENTRADA.includes(b[0]) - CATEGORIAS_ENTRADA.includes(a[0])) || b[1]-a[1]);
   const maior = cats.length ? cats[0][1] : 1;
   const abertas = new Set([...$("pCats").querySelectorAll("details[open]")].map(d => d.dataset.cat));
   $("pCats").innerHTML = cats.length ? cats.map(([c,v]) => {
     const doCat = itens.filter(i => (i.categoria||"Outros") === c);
     return `<details class="cat" data-cat="${esc(c)}" ${abertas.has(c) ? "open" : ""}><summary>
-    <div class="top"><span>${esc(c)} <span class="muted">(${doCat.length})</span></span><span>${CATEGORIAS_ENTRADA.includes(c) ? "+" : ""}${brl(v)}</span></div>
+    <div class="top"><span>${esc(c)} <span class="muted">(${doCat.length})${transf(c) ? " · não soma" : ""}</span></span><span>${CATEGORIAS_ENTRADA.includes(c) ? "+" : ""}${brl(v)}</span></div>
     <div class="bar"><i style="width:${Math.max(3, Math.round(v/maior*100))}%${entradas > 0 && !CATEGORIAS_ENTRADA.includes(c) ? ";background:var(--warn)" : ""}"></i></div></summary>
     <div class="detalhe">${doCat.map(i => `<div class="item"><div class="d"><b>${esc(i.descricao || i.categoria)}</b>
-      <span class="tag">${esc(i.data ? i.data.split("-").reverse().join("/") : "")}</span>${area === "geral" ? `<span class="tag">${esc(nomeArea(i.area))}</span>` : ""}</div>
+      <span class="tag">${esc(i.data ? i.data.split("-").reverse().join("/") : "")}</span>${geral ? `<span class="tag">${esc(nomeArea(i.area))}</span>` : ""}</div>
       <div class="v">${brl(i.valorCentavos||0)}</div></div>`).join("")}</div></details>`;
   }).join("")
     : "Nada lançado neste mês.";
@@ -548,8 +575,9 @@ function desenharPainel(itens, area){
 
 function redesenhar(){ if (ultimos.area) desenharResumoGeral(ultimos.itens, ultimos.area); }
 
-function desenharResumoGeral(itens, area){
-  const geral = area === "geral";
+function desenharResumoGeral(todosItens, area){
+  const geral = area === "geral" || area === "todos";
+  const itens = todosItens.filter(contaNoTotal);
   const soma = f => itens.filter(f).reduce((s,i) => s + (i.valorCentavos||0), 0);
   let html = "";
   if (geral) {
@@ -558,7 +586,7 @@ function desenharResumoGeral(itens, area){
     html += `<div style="margin-top:12px">`
       + `<div class="linha"><span>Entradas</span><span style="color:var(--acc)">+${brl(soma(ehEntrada))}</span></div>`;
     const areasSaida = [...new Set(itens.filter(i => !ehEntrada(i)).map(i => i.area))];
-    areasSaida.forEach(a => html += `<div class="linha"><span>${a === "cartao" ? "Gastos do cartão (pela fatura do mês)" : "Saídas · " + esc(nomeArea(a))}</span>`
+    areasSaida.forEach(a => html += `<div class="linha"><span>${/cartao/.test(a) ? esc(nomeArea(a)) + " (pela fatura do mês)" : "Saídas · " + esc(nomeArea(a))}</span>`
       + `<span>−${brl(soma(i => i.area === a && !ehEntrada(i)))}</span></div>`);
     const extras = soma(i => CATEGORIAS_EXTRA.includes(i.categoria));
     if (extras > 0) {
@@ -567,7 +595,8 @@ function desenharResumoGeral(itens, area){
         + `<div class="linha"><span>Resultado sem as entradas extras</span><b>${sem < 0 ? "−" : ""}${brl(Math.abs(sem))}</b></div>`;
     }
     html += `</div>`;
-    if (temCartao) html += `<div class="muted" style="margin-top:6px">O débito da fatura na conta não entra, para o cartão não contar duas vezes.</div>`;
+    if (temCartao) html += `<div class="muted" style="margin-top:6px">O débito da fatura na conta não entra (ou fica em "Pagamento de fatura", que não soma), para o cartão não contar duas vezes.</div>`;
+    if (area === "todos") html += `<div class="muted" style="margin-top:4px">Aqui entram todas as pessoas que você vê, sem a MEI e sem a mesada, que só passa de uma conta para outra. As contribuições aos projetos não entram.</div>`;
     if (temOutros && !temCartao && minhasPerms["cartao"])
       html += `<div class="aviso">A fatura do cartão deste mês ainda não foi lançada, então o resultado está sem os gastos do cartão.</div>`;
     AREAS_FORA_DA_GERAL.filter(a => minhasPerms[a] && foraDaGeralPara(a)).forEach(a => {
@@ -594,7 +623,7 @@ function desenharResumoGeral(itens, area){
 function desenharLista(todos, area){
   const filtro = $("pFiltro").value;
   const itens = filtro ? todos.filter(i => (i.categoria||"Outros") === filtro) : todos;
-  const geral = area === "geral";
+  const geral = area === "geral" || area === "todos";
   $("pLista").innerHTML = itens.length ? itens.map(i => `
     <div class="item">
       <div class="d"><b>${esc(i.descricao || i.categoria)}</b>
@@ -657,7 +686,7 @@ async function carregarPendentes(){
     .then(sn => { const l = []; sn.forEach(c => { l.push(Object.assign({id:c.key, area:a}, c.val())); }); return l; })
     .catch(() => [])));
   pendentes = [].concat(...lidos).filter(i => !i.categoria || i.categoria === CATEGORIA_PENDENTE
-      || (!CATEGORIAS.includes(i.categoria) && !CATEGORIAS_ENTRADA.includes(i.categoria)));
+      || (!CATEGORIAS.includes(i.categoria) && !CATEGORIAS_ENTRADA.includes(i.categoria) && !CATEGORIAS_TRANSFERENCIA.includes(i.categoria)));
   pendentes.sort((a,b) => (b.data||"").localeCompare(a.data||"") || (b.criadoEm||0)-(a.criadoEm||0));
   desenharPendentes();
 }
@@ -671,7 +700,8 @@ function desenharPendentes(){
   if (!itens.length) { $("pdLista").innerHTML = "Nada para classificar. Tudo em ordem."; return; }
   const opcoes = `<option value="">Escolha a categoria</option>`
     + `<optgroup label="Gastos">${CATEGORIAS.filter(c => c !== CATEGORIA_PENDENTE).map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`
-    + `<optgroup label="Entradas">${CATEGORIAS_ENTRADA.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`;
+    + `<optgroup label="Entradas">${CATEGORIAS_ENTRADA.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`
+    + `<optgroup label="Transferências (não somam)">${CATEGORIAS_TRANSFERENCIA.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`;
   $("pdLista").innerHTML = `<div class="muted" style="margin-bottom:6px">${itens.length} para classificar</div>`
     + itens.map(i => `<div class="pend" data-id="${esc(i.id)}" data-area="${esc(i.area)}">
       <div class="item"><div class="d"><b>${esc(i.descricao || "Sem descrição")}</b>
@@ -958,15 +988,17 @@ async function carregarPessoas(){
   const membros = mSnap.val() || {}, perms = pSnap.val() || {};
   const html = Object.entries(membros).map(([uid, m]) => {
     const mestre = uid === eu.uid;
-    const chaves = Object.keys(AREAS).concat(Object.keys(catalogo)
-      .sort((x,y) => (catalogo[x].criadoEm||0) - (catalogo[y].criadoEm||0)).map(pid => PREFIXO_PROJETO + pid));
+    // Os projetos ficam no grupo Família, logo depois de Investimentos da família.
+    const proj = Object.keys(catalogo)
+      .sort((x,y) => (catalogo[x].criadoEm||0) - (catalogo[y].criadoEm||0)).map(pid => PREFIXO_PROJETO + pid);
+    const chaves = [].concat(...Object.keys(AREAS).map(a => a === "investimentos" ? [a, ...proj] : [a]));
     let grupoAnt = "";
     const linhas = chaves.map(a => {
       const atual = (perms[uid] || {})[a] || "";
-      const g = ehAreaProjeto(a) ? "Projetos" : grupoDe(a);
+      const g = ehAreaProjeto(a) ? "Família" : grupoDe(a);
       const tit = g !== grupoAnt ? `<div class="muted" style="margin:14px 0 2px;font-weight:600">${esc(g)}</div>` : "";
       grupoAnt = g;
-      return tit + `<div class="perm"><span>${esc(nomeArea(a).replace(/^(Indiara|Pedro|Sophia) · |^Projeto: /, ""))}</span>
+      return tit + `<div class="perm"><span>${esc(nomeArea(a).replace(/^(Alex|Indiara|Pedro|Sophia) · /, ""))}</span>
         <select data-uid="${esc(uid)}" data-area="${esc(a)}" ${mestre ? "disabled" : ""}>
           <option value="" ${atual===""?"selected":""}>Sem acesso</option>
           <option value="ver" ${atual==="ver"?"selected":""}>Ver</option>
