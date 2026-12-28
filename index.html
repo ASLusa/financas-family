@@ -352,7 +352,7 @@ const semAcento = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]
 const palavras = s => semAcento(s).split(/[^a-z]+/).filter(p => p.length > 3);
 const fixasDe = areas => [].concat(...areas.map(a => Object.entries((dados[a] || {}).fixas || {}).map(([id, f]) => Object.assign({id, area:a}, f))));
 /* Uma conta fixa está paga quando há no mês um lançamento parecido: mesmo sentido e a mesma palavra
-   do nome, ou a mesma categoria com valor até 10% diferente. Cada lançamento paga uma conta só. */
+   do nome, ou, se esse nome nunca apareceu na conta, a mesma categoria com valor até 10% diferente. Cada lançamento paga uma conta só. */
 function pagamentosDoMes(areas, m){
   const usados = new Set(), pago = {};
   const itens = doMes(itensDe(areas), m);
@@ -365,7 +365,10 @@ function pagamentosDoMes(areas, m){
   const mesmaPalavra = (x, f) => { const d = palavras(limpa(x.descricao)); return palavras(f.nome).some(p => d.includes(p)); };
   tentar((x, f) => mesmaPalavra(x, f) && perto(x, f, .02));
   tentar((x, f) => mesmaPalavra(x, f) && perto(x, f, .5));
-  tentar((x, f) => catBase(x) === f.categoria && perto(x, f, .1));
+  // Só pela categoria quando o nome da conta nunca apareceu no extrato; se já apareceu, espera o lançamento com esse nome.
+  const todos = itensDe(areas), temNome = {};
+  fixasDe(areas).forEach(f => temNome[f.id] = todos.some(x => x.area === f.area && ENTRADAS.includes(catBase(x)) === !!f.entrada && mesmaPalavra(x, f)));
+  tentar((x, f) => !temNome[f.id] && catBase(x) === f.categoria && perto(x, f, .1));
   return pago;
 }
 const dataFixa = (f, m) => m + "-" + p2(Math.min(f.dia || 1, ultimoDia(m)));
