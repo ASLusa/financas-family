@@ -13,7 +13,7 @@ App de controle financeiro da família, em HTML único. Login com Google e dados
 - Indiara: conta, cartão e investimentos dela (`indiara-conta`, `indiara-cartao`, `indiara-investimentos`).
 - Pedro: conta Nubank e mesada (chave antiga `mesada-pedro`) e caixinha e investimentos (`pedro-investimentos`).
 - Sophia: igual ao Pedro (`mesada-sophia` e `sophia-investimentos`).
-- Família: Casa, Investimentos da família (chave `investimentos`) e os projetos e reservas.
+- Família: Dinheiro e outros gastos da família (chave `casa`: gastos da família que não passam pela conta ou cartão de ninguém), Investimentos da família (chave `investimentos`) e os projetos e reservas.
 - Empresa: MEI (conta da empresa).
 
 Nenhuma chave mudou com a reorganização, então os lançamentos e as permissões continuam iguais. As áreas novas começam sem acesso; o mestre vê e edita todas, e só ele muda as permissões.
