@@ -58,13 +58,13 @@ Android, no Chrome: menu ⋮ > Instalar app. iPhone, no Safari: Compartilhar > A
 - O valor para gastar só aparece para o mestre. Os outros veem quanto já saiu.
 - A retirada da empresa que cai na conta pessoal muda o saldo, mas não conta como salário nem como dinheiro para gastar.
 
-## O que a família vê
-- Em Mais > Quem vê o quê, "Conta e cartão do Alex" tem três escolhas: sem acesso, gastos e entradas da casa, ou tudo.
-- "Gastos e entradas da casa" dá acesso à área `visao-casa`, uma cópia que o app do mestre escreve com os gastos e o valor real. Salário, saldo e transferências não entram na cópia, e a pessoa perde o acesso à conta e ao cartão no banco. A cópia se atualiza quando o mestre abre o app.
-- Lançamento marcado como pessoal aparece para a família como "Gasto pessoal do Alex", com o valor e sem a descrição.
+## A Casa é o informe comum
+- Todos veem os mesmos totais na Casa: "Entradas da casa no mês", com quanto cada pessoa pôs, e "Gastos da casa no mês".
+- `areas/visao-casa` é esse informe. O app do mestre o escreve com os gastos e as entradas do mês por pessoa, e cada um lê dali só as contas que não abre. Saldos, transferências e o detalhe das entradas ficam de fora; gastos dos outros vão sem a descrição. Atualiza quando o mestre abre o app.
+- O que o mestre põe na casa são as entradas dele sem a Reserva obrigatória, mais a parte do empréstimo devolvido usada na casa. Nos meses em que a reserva não vale, as entradas dele não vão para o informe.
+- Cada gasto da conta ou do cartão do mestre tem uma escolha, "Na Casa": normal, só o valor ("Gasto pessoal do Alex") ou fora. O que fica fora sai da reserva, e o app avisa o mestre quando passa dela. A parcela seguinte herda a escolha.
 - O limite da família (semana e mês) fica em `visao-casa/limites`. Conta a compra no dia em que foi feita; contas fixas e parcelas antigas ficam de fora.
 - `avisos`: gasto que alguém avisou. O mestre escolhe a conta e confirma, ou tira se já estiver lançado. Até lá, o valor já desconta do limite.
-- "Ver como" mostra ao mestre a tela da pessoa, sem deixar mudar nada.
+- Mais > Quem vê o quê: "Ver como" mostra a tela da pessoa com o acesso combinado, antes de ligar, sem deixar mudar nada. "Ligar" dá o acesso: Indiara abre a Casa, o espaço dela e o das crianças; cada criança, a Casa, o próprio espaço e o do irmão.
 - "Devolução de empréstimo" não é entrada. Só a parte marcada como usada na casa conta como dinheiro para gastar.
-- "Entrou para a casa" é um total por mês: as entradas do mestre sem a reserva pessoal, mais a parte do empréstimo devolvido usada na casa. Só existe nos meses em que a Reserva obrigatória vale, porque sem ela o total seria o salário inteiro. A tela diz que não é tudo o que entrou.
-- `reservaExtras: false` tira 13º e férias da conta da reserva; aí eles entram inteiros no total da casa.
+- `reservaExtras: false` tira 13º e férias da conta da reserva.
