@@ -51,7 +51,7 @@ nav #btnMais{flex:0 0 54px;height:54px;border-radius:50%;background:var(--esp);c
 .big{font-size:30px;font-weight:700;letter-spacing:-.01em}.muted{color:var(--muted);font-size:14px}
 .bar{height:10px;background:var(--card2);border-radius:6px;overflow:hidden;margin-top:6px}.bar>i{display:block;height:100%;background:var(--acc);border-radius:6px}
 .linha,.toque{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px;padding:8px 0;width:100%;text-align:left}
-.linha>:last-child,.toque>:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.linha>:last-child,.toque>:last-child{flex:0 0 auto;white-space:nowrap;font-variant-numeric:tabular-nums}
 .toque{background:none;color:var(--txt);font-weight:400;border-radius:0;border-top:1px solid var(--line);padding:11px 0}.toque b{font-weight:550;display:block;overflow-wrap:anywhere}.toque .v,.linha .v{font-weight:600}
 .toque i,.cor{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}
 .toque.semborda{border-top:0}.mais{color:var(--ok)}.dia{font-size:14px;color:var(--muted);font-weight:600;margin:14px 0 2px}
@@ -656,7 +656,7 @@ function barras(itens){
   return `<div class="chave"><span><i class="cor" style="background:var(--g3)"></i>Entrou</span><span><i class="cor" style="background:var(--g2)"></i>Saiu</span></div>
     <div class="grafico"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Entradas e saídas por mês">${grade}${ms.map((x, k) => { const x0 = esq + k * larg, cx = x0 + larg / 2;
       return `<g class="mes ${x.m === mes ? "on" : ""}" data-m="${x.m}"><title>${esc(nomeMes(x.m))}: entrou ${brl(x.entrou)}, saiu ${brl(x.saiu)}</title><rect class="fundo" x="${x0+1}" y="2" width="${larg-2}" height="${H-4}" rx="6"/>${coluna(cx - bl - 1, x.entrou, "--g3", bl)}${coluna(cx + 1, x.saiu, "--g2", bl)}<text x="${cx}" y="${H-8}" text-anchor="middle">${esc(nomeMes(x.m, true))}</text></g>`; }).join("")}</svg></div>
-    ${s ? `<div class="linha"><b>${esc(nomeMes(s.m))}</b><span class="v">${s.sobrou >= 0 ? "Sobrou" : "Faltou"} ${brl(Math.abs(s.sobrou))}</span></div><div class="muted">Entrou ${brl(s.entrou)} e saiu ${brl(s.saiu + s.retirada)}.${s.extras ? ` Das entradas, ${brl(s.extras)} são extras, como 13º e férias.` : ""}</div>` : ""}`;
+    ${s ? `<div class="linha"><b>${esc(nomeMes(s.m))}</b><span class="v">${s.m === m0 && s.sobrou < 0 ? "Ainda em andamento" : (s.sobrou >= 0 ? "Sobrou " : "Faltou ") + brl(Math.abs(s.sobrou))}</span></div><div class="muted">Entrou ${brl(s.entrou)} e saiu ${brl(s.saiu + s.retirada)}${s.m === m0 ? " até agora" : ""}.${s.extras ? ` Das entradas, ${brl(s.extras)} são extras, como 13º e férias.` : ""}</div>` : ""}`;
 }
 function pontosSaldo(p){
   const h = Object.assign({}, p.historico); if (p.valor !== null && p.data) h[p.data] = p.valor;
@@ -1237,5 +1237,5 @@ async function carregarPessoas(){
 
 
 </script>
-</body>
+<script>/*w360*/if(new URLSearchParams(location.search).get("w"))document.body.style.width="360px"</script></body>
 </html>
