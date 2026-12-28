@@ -61,7 +61,7 @@ nav #btnMais{flex:0 0 54px;height:54px;border-radius:50%;background:var(--esp);c
 .nota{font-size:14px;color:var(--muted);margin-top:8px}
 .msg{padding:10px 12px;border-radius:10px;margin-top:10px;font-size:15px}.msg.ok{background:var(--card2);color:var(--ok)}.msg.err{background:var(--card2);color:var(--bad)}
 .passo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.passo b{font-size:17px}.passo button{background:var(--card2);color:var(--txt);min-width:46px;padding:9px 12px;font-size:20px;line-height:1}
-.pizza{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center}.pizza svg{flex:0 0 168px;width:168px;height:168px}.pizza .leg{flex:1 1 230px}
+.pizza{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:center}.pizza svg{flex:0 0 168px;width:168px;height:168px}.pizza .leg{flex:1 1 230px}
 .pizza path,.pizza circle{stroke:var(--card);stroke-width:2;stroke-linejoin:round}
 .grafico svg{display:block;width:100%;height:auto}.grafico text{fill:var(--muted);font-size:12px}.grafico .mes{cursor:pointer}.grafico .mes.on text{fill:var(--txt);font-weight:700}.grafico .fundo{fill:transparent}.grafico .mes.on .fundo{fill:var(--muted);fill-opacity:.14}
 .chave{display:flex;gap:16px;font-size:14px;margin-bottom:6px}
@@ -590,6 +590,7 @@ function cartaoGastos(itens){
     <div class="big">${brl(r.saiu)}</div>
     ${esp === "Casa" ? `<div class="op" style="margin:10px 0">${[["categoria","Por categoria"],["dono","Por pessoa"]].map(([k, t]) => `<button type="button" data-por="${k}" class="${verPor === k ? "on" : ""}">${t}</button>`).join("")}</div>` : ""}
     ${lista.length ? `<div class="pizza">${pizza(fat)}<div class="leg">${lista.map(([c, v], k) => `<${porDono ? "div" : "button type=\"button\""} class="toque ${k ? "" : "semborda"}" ${porDono ? "" : `data-cat="${esc(c)}"`}><span><i style="background:var(${cor(c)})"></i>${esc(c === PENDENTE ? "Sem categoria" : c)}</span><span class="v">${brl(v)}</span></${porDono ? "div" : "button"}>`).join("")}</div></div>` : `<div class="muted">Nada lançado neste mês.</div>`}
+    ${porDono && r.donos["Dinheiro vivo"] < 0 ? `<div class="nota">Em dinheiro vivo, voltou mais do que saiu neste mês.</div>` : ""}
     ${cart.length ? `<div class="nota">Sem a fatura de ${esc(nomeMes(mes))} (${esc(cart.map(a => nomeConta(a)).join(", "))}), o gasto real foi maior.</div>` : ""}</div>`;
 }
 function cartaoEmpresa(itens){
