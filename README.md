@@ -5,6 +5,7 @@ App de controle financeiro da família, em HTML único. Login com Google e dados
 ## O que já faz
 - Entrar com Google. Quem não foi cadastrado vê o próprio código de usuário, para mandar ao Alex.
 - Lançar gasto ou entrada: data, valor, categoria, descrição e área (só nas áreas em que a pessoa pode editar).
+- Início (a tela que abre): pizza de onde está o dinheiro, barras de entradas e saídas por mês e a lista de investimentos e saldos, para informar e atualizar.
 - Painel do mês: total, total por categoria e lista de lançamentos, por área.
 - Pessoas (só o mestre): cadastrar pelo código e marcar, área por área, sem acesso, ver ou editar.
 
@@ -47,6 +48,15 @@ Nas visões gerais, os gastos do cartão contam pelo mês da fatura. O débito d
 Apagar: só os lançamentos feitos à mão no app mostram o botão, e ele pede confirmação com a descrição e o valor. Os importados de fatura ou extrato não podem ser apagados pelo app.
 
 Saldo real da conta: gravado à mão em `areas/{area}/saldo` = `{valorCentavos, data}`, a partir do extrato. Ele não é calculado pelos lançamentos.
+
+## Tela Início
+- **Pizza:** soma os saldos por tipo (lista `TIPOS_SALDO`, com cor fixa). A MEI é sempre uma fatia própria, e o total sem ela aparece embaixo. Projetos e reservas não somam aqui, para o mesmo dinheiro não contar duas vezes.
+- **Barras:** entradas e saídas dos últimos 6 meses, com as mesmas contas do Geral da casa (sem MEI, sem mesada, sem investimentos). Para quem só vê as próprias contas, vale a conta do Geral da pessoa. Avisa os meses sem fatura do cartão e quando os lançamentos começam no meio do mês.
+- **Investimentos e saldos:** cada item fica em `areas/{area}/posicoes/{id}` = `{nome, tipo, instituicao, valorCentavos, data, nota, autor, atualizadoEm}`, nas áreas de investimento e na MEI. Sem `valorCentavos`, aparece como "Falta informar" e não entra no total. O saldo das contas continua em `areas/{area}/saldo` e também pode ser atualizado aqui.
+- Saldo não é entrada nem gasto: não entra no resultado de mês nenhum. Atualizar troca o valor anterior; o app não guarda o histórico dos saldos.
+- Valor em outra moeda: gravar em reais e anotar o valor original e a cotação na observação.
+- As regras do banco não mudaram: cada pessoa vê e atualiza só os saldos das áreas liberadas para ela.
+- As cores dos gráficos foram conferidas para daltonismo no fundo escuro do app (o app só tem tema escuro). Se trocar uma cor ou a ordem, confira de novo.
 
 ## Instalar no celular
 No Chrome do Android: abrir o app, menu ⋮ > Instalar app (ou Adicionar à tela inicial). No iPhone, pelo Safari: Compartilhar > Adicionar à Tela de Início. Arquivos: `manifest.webmanifest`, `sw.js` (só guarda a página para abrir sem internet; dados ficam no Firebase) e a pasta `icons/`.

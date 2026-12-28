@@ -37,9 +37,9 @@ button.danger{background:transparent;color:var(--bad);border:1px solid var(--bad
 button:disabled{opacity:.5}
 .full{width:100%;margin-top:14px}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:transparent;color:var(--muted);border-radius:0;padding:14px 2px;font-size:13px;font-weight:500;position:relative}
+nav button{flex:1;background:transparent;color:var(--muted);border-radius:0;padding:16px 0 12px;font-size:12px;font-weight:500;position:relative;min-width:0}
 nav button.on{color:var(--acc)}
-nav .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;border-radius:9px;background:var(--warn);color:#1a1205;font-size:11px;font-weight:700;line-height:18px}
+nav .badge{position:absolute;top:1px;left:50%;min-width:18px;padding:0 5px;margin-left:8px;border-radius:9px;background:var(--warn);color:#1a1205;font-size:10px;font-weight:700;line-height:15px}
 .pend{padding:12px 0;border-top:1px solid var(--line)}
 .pend:first-child{border-top:0}
 .pend .item{border-top:0;padding:0 0 8px}
@@ -77,6 +77,28 @@ nav .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;bor
 .perm select{width:auto;flex:0 0 140px;padding:8px}
 .linha{display:flex;justify-content:space-between;font-size:15px;padding:4px 0}
 .aviso{background:rgba(224,166,58,.15);color:var(--warn);padding:10px 12px;border-radius:10px;margin-top:10px;font-size:14px}
+.pizza{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-top:14px}
+.pizza svg{flex:0 0 auto;width:210px;height:210px;margin:0 auto;display:block}
+.pizza .leg{flex:1 1 250px;min-width:0}
+.fatia{cursor:pointer;stroke:var(--card);stroke-width:2;stroke-linejoin:round}
+.apagada{opacity:.35}
+.leg button{display:flex;width:100%;align-items:center;gap:8px;background:transparent;color:var(--txt);padding:7px 4px;font-size:15px;font-weight:400;text-align:left;border-radius:8px}
+.leg button.on{background:var(--card2)}
+.leg i,.chave i{flex:0 0 12px;width:12px;height:12px;border-radius:3px;display:inline-block}
+.leg .n{flex:1;min-width:0}.leg .p{color:var(--muted);font-size:13px;min-width:48px;text-align:right}
+.leg .v{white-space:nowrap;font-weight:600}
+.chave{display:flex;gap:16px;font-size:14px;margin-bottom:6px}.chave span{display:flex;align-items:center;gap:6px}
+.grafico svg{display:block;width:100%;height:auto}
+.grafico text{fill:var(--muted);font-size:11px}
+.grafico .mes{cursor:pointer}.grafico .mes.on text{fill:var(--txt);font-weight:600}
+.grafico .fundo{fill:transparent}.grafico .mes.on .fundo{fill:var(--muted);fill-opacity:.12}
+.pos{padding:10px 0;border-top:1px solid var(--line)}.pos .item{border-top:0;padding:0}
+.pos .item .d b{white-space:normal}
+.falta{color:var(--warn);font-weight:600;font-size:14px}
+.tabela{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.tabela th,.tabela td{text-align:right;padding:6px 0 6px 6px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tabela th:first-child,.tabela td:first-child{text-align:left;padding-left:0}.tabela th{color:var(--muted);font-weight:500}
+summary.abre{cursor:pointer;color:var(--acc);font-size:14px;font-weight:600;padding:6px 0}
 .hidden{display:none!important}
 </style>
 </head>
@@ -91,6 +113,11 @@ nav .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;bor
        familias/{FAMILIA_ID}/permissoes/{uid}/{area}     = 'ver' | 'editar'
        familias/{FAMILIA_ID}/areas/{area}/lancamentos/{id} =
            {data:'AAAA-MM-DD', valorCentavos:int, categoria, descricao, autor:uid, criadoEm:timestamp}
+     Saldos (quanto há hoje; não são entrada nem gasto e não entram no mês):
+       familias/{FAMILIA_ID}/areas/{area}/saldo = {valorCentavos, data}          (contas)
+       familias/{FAMILIA_ID}/areas/{area}/posicoes/{id} =                        (investimentos e MEI)
+           {nome, tipo, instituicao, valorCentavos, data, nota, autor, atualizadoEm}
+           sem valorCentavos = ainda falta informar.
      Projetos: cada projeto é uma área própria, "projeto-{id}", para a permissão
      valer por projeto nas próprias regras do banco (quem não tem permissão não lê).
        familias/{FAMILIA_ID}/areas/projeto-{id}/info =
@@ -126,8 +153,42 @@ nav .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;bor
   </header>
 
   <main>
+    <!-- INÍCIO: onde está o dinheiro e como vão os meses -->
+    <section id="vInicio">
+      <div class="card">
+        <h2>Onde está o dinheiro</h2>
+        <div id="inPizza" class="muted">Carregando…</div>
+      </div>
+      <div class="card">
+        <h2>Entradas e saídas por mês</h2>
+        <div id="inBarras" class="muted">Carregando…</div>
+      </div>
+      <div class="card" id="inSaldos">
+        <h2>Investimentos e saldos</h2>
+        <div id="inLista" class="muted">Carregando…</div>
+        <details id="inNovo" class="hidden" style="margin-top:12px;border-top:1px solid var(--line);padding-top:8px">
+          <summary class="abre">Adicionar investimento ou saldo</summary>
+          <form id="fPos" autocomplete="off">
+            <label for="psNome">Nome</label><input type="text" id="psNome" maxlength="60" placeholder="Ex.: CDB do banco" required>
+            <label for="psArea">De quem é</label><select id="psArea"></select>
+            <div class="row">
+              <div><label for="psTipo">Tipo</label><select id="psTipo"></select></div>
+              <div><label for="psInst">Instituição</label><input type="text" id="psInst" maxlength="40" placeholder="Ex.: banco"></div>
+            </div>
+            <div class="row">
+              <div><label for="psValor">Saldo (R$)</label><input type="text" id="psValor" inputmode="decimal" placeholder="vazio = falta informar"></div>
+              <div><label for="psData">Na data</label><input type="date" id="psData" required></div>
+            </div>
+            <label for="psNota">Observação (opcional)</label><input type="text" id="psNota" maxlength="100" placeholder="Ex.: valor em dólar e a cotação usada">
+            <button type="submit" class="full">Salvar</button>
+          </form>
+        </details>
+        <div id="psMsg"></div>
+      </div>
+    </section>
+
     <!-- PAINEL -->
-    <section id="vPainel">
+    <section id="vPainel" class="hidden">
       <div class="card">
         <div class="row">
           <div><label for="pMes">Mês</label><input type="month" id="pMes"></div>
@@ -222,7 +283,8 @@ nav .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;bor
   </main>
 
   <nav>
-    <button data-v="vPainel" class="on">Painel</button>
+    <button data-v="vInicio" class="on">Início</button>
+    <button data-v="vPainel">Painel</button>
     <button data-v="vLancar">Lançar</button>
     <button data-v="vPendentes" id="navPendentes" class="hidden">Pendentes<span class="badge hidden" id="pdBadge"></span></button>
     <button data-v="vProjetos" id="navProjetos" class="hidden">Projetos</button>
@@ -326,6 +388,24 @@ const CATEGORIA_PENDENTE = "Outros";
    o que diz se é entrada ou gasto é a categoria. */
 const CATEGORIAS_ENTRADA = ["Salário","Rendimentos","Outras entradas","Entradas extras","Receita da MEI","Mesada recebida"];
 
+/* Saldos: fatias da pizza, com cor fixa por tipo (a ordem também é fixa: foi conferida
+   para daltonismo com estas cores vizinhas). A MEI é sempre uma fatia própria. */
+const TIPOS_SALDO = {
+  "etf":        ["ETF", "#338ced"],
+  "renda-fixa": ["CDB e renda fixa", "#e76624"],
+  "tesouro":    ["Tesouro Direto", "#00a888"],
+  "acoes":      ["Ações", "#d28e05"],
+  "fii":        ["Fundos imobiliários", "#e24d8b"],
+  "cripto":     ["Criptomoedas", "#0aac23"],
+  "conta":      ["Conta e caixinha", "#9887ef"],
+  "mei":        ["MEI (dinheiro da empresa)", "#eb6263"],
+  "outros":     ["Outros", "#93a4b5"]
+};
+const AREAS_POSICAO = AREAS_INVESTIMENTO.concat(["mei"]);          // guardam saldos por investimento
+const AREAS_CONTA = ["conta-santander","indiara-conta","mesada-pedro","mesada-sophia"]; // guardam um saldo só
+const COR_ENTRADA = "#00a888", COR_SAIDA = "#e76624";
+const MESES_BARRAS = 6;
+
 /* Tipos de projeto ou reserva. */
 const TIPOS_PROJETO = {
   "emergencia": "Reserva de emergência",
@@ -426,7 +506,7 @@ auth.onAuthStateChanged(async user => {
   show($("navProjetos"), souMestre || Object.keys(minhasPerms).some(ehAreaProjeto));
   montarSelects();
   tela("app");
-  abrir("vPainel");
+  abrir("vInicio");
   if (souMestre) carregarPessoas();
   carregarPendentes();
   ligarProjetos();
@@ -435,8 +515,9 @@ auth.onAuthStateChanged(async user => {
 /* ---------- NAVEGAÇÃO ---------- */
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => abrir(b.dataset.v));
 function abrir(v){
-  ["vPainel","vLancar","vPendentes","vProjetos","vPessoas"].forEach(id => show($(id), id===v));
+  ["vInicio","vPainel","vLancar","vPendentes","vProjetos","vPessoas"].forEach(id => show($(id), id===v));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v===v));
+  if (v==="vInicio") carregarInicio();
   if (v==="vPainel") carregarPainel();
   if (v==="vPendentes") carregarPendentes();
 }
@@ -473,10 +554,217 @@ function montarSelects(){
   $("pdArea").innerHTML = (editaveis.length > 1 ? `<option value="">Todas as áreas</option>` : "")
     + editaveis.map(a => `<option value="${esc(a)}">${esc(nomeArea(a))}</option>`).join("");
   $("pjTipo").innerHTML = Object.entries(TIPOS_PROJETO).map(([k,v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+  const comSaldo = editaveis.filter(a => AREAS_POSICAO.includes(a));
+  $("psArea").innerHTML = opcoesAgrupadas(comSaldo);
+  $("psTipo").innerHTML = Object.entries(TIPOS_SALDO).filter(([k]) => k !== "mei").map(([k,v]) => `<option value="${k}">${esc(v[0])}</option>`).join("");
+  $("psData").value = hojeISO();
+  show($("inNovo"), comSaldo.length > 0);
   const podeLancar = editaveis.length > 0;
   show($("fLanc"), podeLancar);
   $("lSemEditar").textContent = podeLancar ? "" : "Você ainda não pode lançar em nenhuma área. Peça ao Alex para liberar.";
 }
+
+/* ---------- INÍCIO ----------
+   Pizza: soma dos saldos (contas, investimentos e MEI) que a pessoa pode ver.
+   Barras: entradas e saídas de cada mês, com as mesmas contas do Geral da casa.
+   Saldo não é lançamento: não mexe no resultado de mês nenhum. */
+let posicoes = {};       // {area: {id: posição}}
+let resumoMeses = [], mesAberto = "", fatiaAberta = "", rodadaInicio = 0;
+const dataBR = d => String(d || "").split("-").reverse().join("/");
+const mesBR = (m, longo) => { const [y, n] = m.split("-").map(Number);
+  return new Date(y, n - 1, 1).toLocaleDateString("pt-BR", longo ? {month:"long", year:"numeric"} : {month:"short"}).replace(".", ""); };
+
+/* Quem só vê as próprias contas tem as contas feitas como no "Geral · Pessoa" (a mesada conta). */
+function visaoInicio(){
+  const grupos = [...new Set(areasLancamento().filter(a => !AREAS_A_PARTE.includes(a)).map(grupoDe))];
+  return grupos.length === 1 && PESSOAS.includes(grupos[0]) ? "pessoa:" + grupos[0] : "geral";
+}
+
+async function carregarInicio(){
+  const rodada = ++rodadaInicio, areas = areasLancamento(), visao = visaoInicio();
+  const ler = c => base.child("areas/" + c).get().then(sn => sn.val());
+  let falhou = false;
+  const tentar = p => p.catch(() => { falhou = true; return null; });
+  const [d] = hojeISO().split("-"), mAtual = Number(hojeISO().slice(5,7)), meses = [];
+  for (let k = MESES_BARRAS - 1; k >= 0; k--) {
+    const t = new Date(Number(d), mAtual - 1 - k, 1);
+    meses.push(t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0"));
+  }
+  const doMes = areas.filter(a => escopoVisao(visao).includes(a) && !AREAS_INVESTIMENTO.includes(a));
+  const novasPos = {}, novosSaldos = {};
+  const [, , listas] = await Promise.all([
+    Promise.all(areas.filter(a => AREAS_POSICAO.includes(a)).map(a => tentar(ler(a + "/posicoes")).then(v => { novasPos[a] = v || {}; }))),
+    Promise.all(areas.filter(a => AREAS_CONTA.includes(a)).map(a => tentar(ler(a + "/saldo")).then(v => { if (v) novosSaldos[a] = v; }))),
+    Promise.all(doMes.map(a => tentar(base.child("areas/" + a + "/lancamentos").orderByChild("data")
+      .startAt(meses[0] + "-01").endAt(meses[meses.length-1] + "-31").get()
+      .then(sn => { const l = []; sn.forEach(c => { l.push(Object.assign({id:c.key, area:a}, c.val())); }); return l; }))))
+  ]);
+  if (rodada !== rodadaInicio) return;   // já começou uma leitura mais nova
+  if (falhou) {
+    const aviso = `<div class="aviso">Não deu para ler tudo agora, então os totais ficariam errados. Confira a internet e toque em Início de novo.</div>`;
+    ["inPizza","inBarras","inLista"].forEach(id => $(id).innerHTML = aviso);
+    return;
+  }
+  posicoes = novasPos; saldos = Object.assign({}, saldos, novosSaldos);
+  const itens = [].concat(...listas);
+  resumoMeses = meses.map(m => {
+    const l = itens.filter(i => (i.data || "").startsWith(m)), r = doResultado(l, visao).filter(contaNoTotal);
+    const soma = f => r.filter(f).reduce((s,i) => s + (i.valorCentavos||0), 0);
+    return {mes: m, qtd: l.length, entrou: soma(ehEntrada), saiu: soma(i => !ehEntrada(i)),
+      semFatura: ["cartao","indiara-cartao"].filter(c => doMes.includes(c) && !l.some(i => i.area === c) && l.some(i => grupoDe(i.area) === grupoDe(c)))};
+  });
+  // tira os meses vazios do começo
+  while (resumoMeses.length > 1 && !resumoMeses[0].qtd) resumoMeses.shift();
+  const primeira = itens.map(i => i.data || "").filter(Boolean).sort()[0] || "";
+  resumoMeses.parcialDesde = primeira && Number(primeira.slice(8)) > 5 ? primeira : "";
+  if (!resumoMeses.some(r => r.mes === mesAberto)) mesAberto = resumoMeses[resumoMeses.length-1].mes;
+  desenharPizza(); desenharBarras(); desenharSaldos();
+}
+
+/* Tudo o que tem saldo, numa lista só. valor null = falta informar. */
+function listaSaldos(){
+  const l = [];
+  areasLancamento().forEach(a => {
+    if (AREAS_CONTA.includes(a) && saldos[a])
+      l.push({area:a, id:"", conta:true, nome:"Saldo da conta", tipo:"conta", valor:saldos[a].valorCentavos ?? null, data:saldos[a].data});
+    if (AREAS_POSICAO.includes(a)) Object.entries(posicoes[a] || {}).forEach(([id, p]) =>
+      l.push({area:a, id, nome:p.nome || "Sem nome", inst:p.instituicao, nota:p.nota, tipo: a === "mei" ? "mei" : (TIPOS_SALDO[p.tipo] ? p.tipo : "outros"),
+        valor: typeof p.valorCentavos === "number" ? p.valorCentavos : null, data:p.data}));
+  });
+  return l;
+}
+
+function desenharPizza(){
+  const todos = listaSaldos(), com = todos.filter(p => p.valor !== null), faltam = todos.filter(p => p.valor === null);
+  const total = com.reduce((s,p) => s + p.valor, 0), mei = com.filter(p => p.tipo === "mei").reduce((s,p) => s + p.valor, 0);
+  const notas = [];
+  if (faltam.length) notas.push(`<div class="aviso">Falta informar: ${esc(faltam.map(p => p.nome).join(", "))}. O total ainda não conta com ${faltam.length > 1 ? "eles" : "ele"}.</div>`);
+  if (!souMestre) notas.push(`<div class="aviso">Aqui aparece só o que foi liberado para você.</div>`);
+  if (total <= 0) { $("inPizza").innerHTML = `<div class="muted">Nenhum saldo informado ainda.${$("inNovo").classList.contains("hidden") ? "" : " Adicione o primeiro em Investimentos e saldos, no fim desta tela."}</div>` + notas.join(""); return; }
+  const fatias = Object.keys(TIPOS_SALDO).map(t => ({t, v: com.filter(p => p.tipo === t).reduce((s,p) => s + p.valor, 0)})).filter(f => f.v > 0);
+  const pct = v => { const x = v / total * 100; return x < 0.1 ? "< 0,1%" : x.toLocaleString("pt-BR", {minimumFractionDigits:1, maximumFractionDigits:1}) + "%"; };
+  const C = 105, R = 102, pt = (ang, r) => (C + r * Math.sin(ang)).toFixed(2) + " " + (C - r * Math.cos(ang)).toFixed(2);
+  let ang = 0;
+  const desenho = fatias.map(f => {
+    const a0 = ang, a1 = ang = ang + f.v / total * 2 * Math.PI, meio = (a0 + a1) / 2, [nome, cor] = TIPOS_SALDO[f.t];
+    const forma = fatias.length === 1 ? `<circle cx="${C}" cy="${C}" r="${R}"` : `<path d="M${C} ${C}L${pt(a0,R)}A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${pt(a1,R)}Z"`;
+    const [tx, ty] = pt(meio, fatias.length === 1 ? 0 : R * .66).split(" ");
+    return `${forma} class="fatia" data-t="${f.t}" fill="${cor}"><title>${esc(nome)}: ${brl(f.v)} (${pct(f.v)})</title>${fatias.length === 1 ? "</circle>" : "</path>"}`
+      + (f.v / total >= .08 ? `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="700" fill="#0f1720" pointer-events="none">${Math.round(f.v / total * 100)}%</text>` : "");
+  }).join("");
+  const datas = com.map(p => p.data).filter(Boolean).sort();
+  $("inPizza").innerHTML = `<div class="big" style="color:var(--txt)">${brl(total)}</div>
+    <div class="muted">${datas.length ? (datas[0] === datas[datas.length-1] ? `Saldos de ${dataBR(datas[0])}` : `Saldos informados entre ${dataBR(datas[0])} e ${dataBR(datas[datas.length-1])}`) : ""}</div>
+    ${mei && mei < total ? `<div class="muted">Sem o dinheiro da MEI: ${brl(total - mei)}</div>` : ""}
+    <div class="pizza"><svg viewBox="0 0 210 210" role="img" aria-label="Pizza do patrimônio por tipo. Os valores estão na legenda.">${desenho}</svg>
+    <div class="leg">${fatias.map(f => `<button type="button" data-t="${f.t}"><i style="background:${TIPOS_SALDO[f.t][1]}"></i><span class="n">${esc(TIPOS_SALDO[f.t][0])}</span><span class="v">${brl(f.v)}</span><span class="p">${pct(f.v)}</span></button>`).join("")}</div></div>` + notas.join("");
+  const marcar = () => $("inPizza").querySelectorAll("[data-t]").forEach(el => {
+    const on = el.dataset.t === fatiaAberta;
+    if (el.tagName === "BUTTON") el.classList.toggle("on", on); else el.classList.toggle("apagada", !!fatiaAberta && !on);
+  });
+  if (!fatias.some(f => f.t === fatiaAberta)) fatiaAberta = "";
+  $("inPizza").querySelectorAll("[data-t]").forEach(el => el.onclick = () => { fatiaAberta = fatiaAberta === el.dataset.t ? "" : el.dataset.t; marcar(); });
+  marcar();
+}
+
+function desenharBarras(){
+  const ms = resumoMeses;
+  if (!ms.some(m => m.qtd)) { $("inBarras").innerHTML = "Nada lançado nos últimos meses."; return; }
+  const W = 340, H = 190, esq = 44, topo = 10, pe = 24, alt = H - topo - pe, larg = (W - esq) / ms.length;
+  const max = Math.max(1, ...ms.map(m => Math.max(m.entrou, m.saiu))) / 100;
+  const p10 = Math.pow(10, Math.floor(Math.log10(max / 3))), passo = [1,2,2.5,5,10].map(k => k * p10).find(k => k * 3 >= max) || p10 * 10;
+  const linhas = [0,1,2,3].map(k => k * passo).filter((v, k) => k === 0 || v - passo < max), teto = linhas[linhas.length-1];
+  const y = v => topo + alt - v / teto * alt;
+  const rot = v => v >= 1000 ? (v / 1000).toLocaleString("pt-BR") + " mil" : v.toLocaleString("pt-BR");
+  const bl = Math.min(20, larg * .32);
+  const barra = (x, c, cor) => { const h = c / 100 / teto * alt, r = Math.min(4, h); if (!c) return "";
+    return `<path fill="${cor}" d="M${x} ${topo+alt}V${topo+alt-h+r}q0 ${-r} ${r} ${-r}h${bl-2*r}q${r} 0 ${r} ${r}V${topo+alt}Z"/>`; };
+  $("inBarras").innerHTML = `<div class="chave"><span><i style="background:${COR_ENTRADA}"></i>Entrou</span><span><i style="background:${COR_SAIDA}"></i>Saiu</span></div>
+    <div class="grafico"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Entradas e saídas por mês. Os valores estão na tabela abaixo.">
+    ${linhas.map(v => `<line x1="${esq}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v ? .7 : 1}" pointer-events="none"/><text x="${esq-6}" y="${y(v)+4}" text-anchor="end">${rot(v)}</text>`).join("")}
+    ${ms.map((m, k) => { const x0 = esq + k * larg, cx = x0 + larg / 2;
+      return `<g class="mes" data-m="${m.mes}"><title>${esc(mesBR(m.mes, true))}: entrou ${brl(m.entrou)}, saiu ${brl(m.saiu)}</title>
+        <rect class="fundo" x="${x0+1}" y="2" width="${larg-2}" height="${H-4}" rx="6"/>${barra(cx - bl - 1, m.entrou, COR_ENTRADA)}${barra(cx + 1, m.saiu, COR_SAIDA)}
+        <text x="${cx}" y="${H-8}" text-anchor="middle">${esc(mesBR(m.mes))}</text></g>`; }).join("")}
+    </svg></div><div id="inMes" aria-live="polite"></div>
+    <details><summary class="abre">Ver em tabela</summary><table class="tabela"><tr><th>Mês</th><th>Entrou</th><th>Saiu</th><th>Sobrou</th></tr>
+    ${ms.map(m => { const r = m.entrou - m.saiu; return `<tr><td>${esc(mesBR(m.mes))}</td><td>${brl(m.entrou)}</td><td>${brl(m.saiu)}</td><td>${r < 0 ? "−" : ""}${brl(Math.abs(r))}</td></tr>`; }).join("")}</table></details>
+    ${ms.some(m => m.semFatura.length) ? `<div class="aviso">Falta a fatura do cartão em ${esc(ms.filter(m => m.semFatura.length).map(m => mesBR(m.mes)).join(", "))}, então o que saiu nesses meses está menor do que o real.</div>` : ""}
+    ${ms.parcialDesde ? `<div class="muted" style="margin-top:6px">Os lançamentos começam em ${dataBR(ms.parcialDesde)}, então ${esc(mesBR(ms.parcialDesde.slice(0,7)))} pode estar incompleto.</div>` : ""}
+    <div class="muted" style="margin-top:6px">${visaoInicio() === "geral" ? "Conta a casa toda, sem a MEI e sem mesada." : "Conta só as suas contas."} Investimentos e saldos ficam de fora.</div>`;
+  const abrirMes = () => {
+    const m = ms.find(x => x.mes === mesAberto), r = m.entrou - m.saiu;
+    $("inBarras").querySelectorAll(".mes").forEach(g => g.classList.toggle("on", g.dataset.m === mesAberto));
+    $("inMes").innerHTML = `<div class="linha" style="margin-top:6px;color:var(--txt)"><b>${esc(mesBR(m.mes, true))}</b><b>${r < 0 ? "Faltou " : "Sobrou "}${brl(Math.abs(r))}</b></div>
+      <div class="muted">Entrou ${brl(m.entrou)} · Saiu ${brl(m.saiu)}</div>`;
+  };
+  $("inBarras").querySelectorAll(".mes").forEach(g => g.onclick = () => { mesAberto = g.dataset.m; abrirMes(); });
+  abrirMes();
+}
+
+function desenharSaldos(){
+  const l = listaSaldos();
+  if (!l.length) { $("inLista").innerHTML = "Nenhum saldo informado ainda."; return; }
+  const areas = [...new Set(l.map(p => p.area))];
+  $("inLista").innerHTML = areas.map(a => {
+    const doA = l.filter(p => p.area === a).sort((x,y) => (y.valor ?? -1) - (x.valor ?? -1)), soma = doA.reduce((s,p) => s + (p.valor || 0), 0);
+    return `<div class="linha" style="margin-top:14px;color:var(--txt)"><b>${esc(nomeArea(a))}</b><b>${doA.length > 1 ? brl(soma) : ""}</b></div>`
+      + doA.map(p => `<div class="pos" data-area="${esc(a)}" data-id="${esc(p.id)}"><div class="item" style="color:var(--txt)"><div class="d"><b>${esc(p.nome)}</b>
+        ${p.inst ? `<span class="tag">${esc(p.inst)}</span>` : ""}${p.conta || a === "mei" ? "" : `<span class="tag">${esc(TIPOS_SALDO[p.tipo][0])}</span>`}${p.valor !== null && p.data ? `<span class="tag">em ${esc(dataBR(p.data))}</span>` : ""}${p.nota ? `<div class="muted" style="font-size:13px">${esc(p.nota)}</div>` : ""}</div>
+        <div class="v">${p.valor === null ? `<span class="falta">Falta informar</span>` : brl(p.valor)}</div></div>
+        ${minhasPerms[a] === "editar" ? `<details><summary class="abre">Atualizar</summary>
+          <div class="row"><div><label>Saldo (R$)</label><input type="text" class="sValor" inputmode="decimal" value="${p.valor === null ? "" : (p.valor/100).toFixed(2).replace(".", ",")}"></div>
+          <div><label>Na data</label><input type="date" class="sData" value="${hojeISO()}"></div></div>
+          ${p.conta ? "" : `<label>Observação (opcional)</label><input type="text" class="sNota" maxlength="100" placeholder="Ex.: valor em dólar e a cotação usada">`}
+          <div class="row" style="margin-top:10px"><button type="button" class="sSalvar">Salvar</button>${p.conta ? "" : `<button type="button" class="danger sApagar">Apagar</button>`}</div><div class="sMsg"></div></details>` : ""}</div>`).join("");
+  }).join("");
+  $("inLista").querySelectorAll(".pos").forEach(el => {
+    const {area, id} = el.dataset, q = c => el.querySelector(c), p = l.find(x => x.area === area && x.id === id);
+    if (!q(".sSalvar")) return;
+    q(".sSalvar").onclick = async () => {
+      const v = lerSaldo(q(".sValor").value), data = q(".sData").value;
+      if (v === null || !data) { msg(q(".sMsg"), "Confira o valor e a data.", "err"); return; }
+      q(".sSalvar").disabled = true;
+      try {
+        if (p.conta) await base.child(`areas/${area}/saldo`).update({valorCentavos: v, data});
+        else await base.child(`areas/${area}/posicoes/${id}`).update({valorCentavos: v, data, nota: q(".sNota").value.trim().slice(0,100) || null, autor: eu.uid, atualizadoEm: firebase.database.ServerValue.TIMESTAMP});
+        msg($("psMsg"), `${p.nome}: ${brl(v)} em ${dataBR(data)}.`, "ok");
+        carregarInicio();
+      } catch (e) { q(".sSalvar").disabled = false; msg(q(".sMsg"), "Não deu para salvar. Confira a internet e a sua permissão nesta área.", "err"); }
+    };
+    if (q(".sApagar")) q(".sApagar").onclick = async () => {
+      if (!confirm(`Apagar "${p.nome}" da lista de saldos? Não dá para desfazer.`)) return;
+      try { await base.child(`areas/${area}/posicoes/${id}`).remove(); carregarInicio(); }
+      catch (e) { msg(q(".sMsg"), "Não deu para apagar.", "err"); }
+    };
+  });
+}
+
+/* Como lerValor, mas aceita zero e entende "30.000" como trinta mil. null = não é um valor. */
+function lerSaldo(txt){
+  let t = String(txt).trim().replace(/\s|R\$/g, "");
+  if (!t) return null;
+  if (t.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
+}
+
+$("fPos").onsubmit = async ev => {
+  ev.preventDefault();
+  const nome = $("psNome").value.trim().slice(0,60), txt = $("psValor").value.trim(), v = lerSaldo(txt), area = $("psArea").value;
+  if (!nome || !area) { msg($("psMsg"), "Preencha o nome e de quem é.", "err"); return; }
+  if (txt && v === null) { msg($("psMsg"), "Confira o valor.", "err"); return; }
+  const nova = {nome, tipo: $("psTipo").value, instituicao: $("psInst").value.trim().slice(0,40), data: $("psData").value || hojeISO(),
+    autor: eu.uid, atualizadoEm: firebase.database.ServerValue.TIMESTAMP};
+  if (v !== null) nova.valorCentavos = v;
+  if ($("psNota").value.trim()) nova.nota = $("psNota").value.trim().slice(0,100);
+  try {
+    await base.child(`areas/${area}/posicoes`).push(nova);
+    msg($("psMsg"), `${nome} foi adicionado${v === null ? ", sem valor por enquanto" : ": " + brl(v)}.`, "ok");
+    $("psNome").value = $("psInst").value = $("psValor").value = $("psNota").value = ""; $("inNovo").open = false;
+    carregarInicio();
+  } catch (e) { msg($("psMsg"), "Não deu para salvar. Confira a internet e a sua permissão nesta área.", "err"); }
+};
 
 /* ---------- PAINEL DO MÊS ---------- */
 $("pMes").onchange = carregarPainel;
@@ -500,6 +788,8 @@ function carregarPainel(){
     : areasLancamento().filter(a => escopoVisao(area).includes(a) || (area === "geral" && AREAS_A_PARTE.includes(a)));
   areasLer.forEach(a => base.child("areas/" + a + "/saldo").get()
     .then(sn => { if (sn.exists()) { saldos[a] = sn.val(); redesenhar(); } }).catch(() => {}));
+  if (AREAS_POSICAO.includes(area)) base.child("areas/" + area + "/posicoes").get()
+    .then(sn => { posicoes[area] = sn.val() || {}; redesenhar(); }).catch(() => {});
   if (visao) {
     const porArea = {};
     const redesenharGeral = () => {
@@ -660,6 +950,10 @@ function desenharResumoGeral(todosItens, area){
       + `<span>Saldo real · ${esc(nomeArea(a))} em ${esc(String(sd.data||"").split("-").reverse().join("/"))}</span>`
       + `<b>${brl(sd.valorCentavos||0)}</b></div>`;
   });
+  if (AREAS_POSICAO.includes(area)) {
+    const ps = listaSaldos().filter(p => p.area === area);
+    if (ps.length) html += `<div class="linha" ${sep}><span>Saldo informado nesta área (${ps.length} ${ps.length > 1 ? "itens" : "item"}, na aba Início)</span><b>${brl(ps.reduce((s,p) => s + (p.valor || 0), 0))}</b></div>`;
+  }
   if (contas.length) html += `<div class="muted" style="margin-top:4px">O saldo real é o que está no banco, acumulado dos meses anteriores. O resultado acima é só o deste mês.</div>`;
   $("pGeral").innerHTML = html;
 }
