@@ -41,7 +41,7 @@ Troca do formato antigo: na primeira vez que o mestre abre esta versão, o app c
 
 Entradas: o banco só guarda valores positivos, então o que separa entrada de gasto é a categoria. As categorias Salário, Rendimentos, Outras entradas e Entradas extras (lista `CATEGORIAS_ENTRADA`) contam como entrada. Numa área com entradas, o painel mostra o saldo do mês (entradas menos saídas). Entradas extras (13º, férias, estornos, valores avulsos) aparecem à parte na Visão geral, com o resultado do mês sem elas.
 
-Visão geral: no painel, a opção "Visão geral (todas as áreas)" soma todas as áreas que a pessoa vê. Mostra entradas, saídas de cada área, gastos do cartão pelo mês da fatura e o resultado do mês. O débito da fatura na conta não é lançado, para o cartão não contar duas vezes. Se o mês não tem fatura lançada, o painel avisa. A lista de lançamentos pode ser filtrada por categoria.
+Visão geral da casa: mostra entradas, saídas de cada área, gastos do cartão pelo mês da fatura e o resultado do mês. O débito da fatura na conta não é lançado, para o cartão não contar duas vezes. Se o mês não tem fatura lançada, o painel avisa. A lista de lançamentos pode ser filtrada por categoria.
 
 Apagar: só os lançamentos feitos à mão no app mostram o botão, e ele pede confirmação com a descrição e o valor. Os importados de fatura ou extrato não podem ser apagados pelo app.
 
