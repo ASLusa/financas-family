@@ -595,9 +595,10 @@ async function carregarInicio(){
   const [, , listas] = await Promise.all([
     Promise.all(areas.filter(a => AREAS_POSICAO.includes(a)).map(a => tentar(ler(a + "/posicoes")).then(v => { novasPos[a] = v || {}; }))),
     Promise.all(areas.filter(a => AREAS_CONTA.includes(a)).map(a => tentar(ler(a + "/saldo")).then(v => { if (v) novosSaldos[a] = v; }))),
-    Promise.all(doMes.map(a => tentar(base.child("areas/" + a + "/lancamentos").orderByChild("data")
-      .startAt(meses[0] + "-01").endAt(meses[meses.length-1] + "-31").get()
-      .then(sn => { const l = []; sn.forEach(c => { l.push(Object.assign({id:c.key, area:a}, c.val())); }); return l; }))))
+    // Lê a lista toda e filtra aqui: get() com orderByChild exige um índice nas regras, que não está publicado.
+    Promise.all(doMes.map(a => tentar(base.child("areas/" + a + "/lancamentos").get()
+      .then(sn => { const l = []; sn.forEach(c => { l.push(Object.assign({id:c.key, area:a}, c.val())); });
+        return l.filter(i => (i.data || "") >= meses[0] + "-01" && (i.data || "") <= meses[meses.length-1] + "-31"); }))))
   ]);
   if (rodada !== rodadaInicio) return;   // já começou uma leitura mais nova
   if (falhou) {
