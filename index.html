@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
-<meta name="theme-color" content="#0f1720">
+<meta name="theme-color" content="#0b5d63">
 <title>Finanças da Família</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -12,123 +12,92 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Finanças">
 <style>
-:root{
-  --bg:#0f1720; --card:#17212c; --card2:#1e2a37; --line:#2a3846;
-  --txt:#e6edf3; --muted:#93a4b5; --acc:#3fb68b; --acc2:#2d8f6c;
-  --warn:#e0a63a; --bad:#e0605a; --r:14px;
-}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;font-size:16px;line-height:1.4}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:12px}
-header h1{font-size:18px;font-weight:650;flex:1}
-header .who{font-size:13px;color:var(--muted);text-align:right}
-main{max-width:720px;margin:0 auto;padding:16px 16px 96px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:16px}
-.card h2{font-size:15px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:12px}
-label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-input,select,textarea{width:100%;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px}
-input:focus,select:focus{outline:2px solid var(--acc);outline-offset:0}
-.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
-button{cursor:pointer;border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:600;background:var(--acc);color:#06120d}
-button:active{background:var(--acc2)}
+:root{color-scheme:light;--bg:#f3f6f6;--card:#fff;--card2:#edf2f1;--line:#d5dcdb;--txt:#14161a;--muted:#54605f;--acc:#0b5d63;--warn:#8a4b00;--warnbg:#fdf0dc;--bad:#b3261e;--ok:#0b6b4a;--esp:#0b5d63;
+--g1:#257de0;--g2:#f47230;--g3:#00b894;--g4:#f2a600;--g5:#ee7fac;--g6:#008a17;--g7:#6a4ce2;--g8:#ec4647;--g0:#8b9896;--r:14px}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d1416;--card:#141f22;--card2:#1c2a2d;--line:#2a383a;--txt:#eaf0f0;--muted:#a3b2b2;--acc:#6fc3c8;--warn:#f2bd6b;--warnbg:#33270f;--bad:#f0938d;--ok:#5fcfa0;
+--g1:#338ced;--g2:#e76624;--g3:#00a888;--g4:#d28e05;--g5:#e24d8b;--g6:#0aac23;--g7:#9887ef;--g8:#eb6263}}
+body[data-esp=pessoa]{--esp:#2b3f8c}body[data-esp=empresa]{--esp:#8f3d17}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;min-width:0}
+body{background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+#topo{background:var(--esp);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 18px}
+#topo>div{max-width:720px;margin:0 auto}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chips button{padding:8px 13px;border-radius:99px;font-size:15px;font-weight:500;background:rgba(255,255,255,.16);color:#fff;min-height:40px}
+.chips button.on{background:#fff;color:#14161a;font-weight:700}
+#heroi{margin-top:16px}#heroi:empty{display:none}#heroi .rot{font-size:15px}
+#heroi .num{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums}
+#heroi .barra{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;margin:12px 0 8px}#heroi .barra i{display:block}
+#heroi .leg{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:14px}#heroi .leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+#heroi button{margin-top:12px;background:#fff;color:#14161a}
+main{max-width:720px;margin:0 auto;padding:14px 14px 110px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px;margin-bottom:12px}
+.card h2{font-size:17px;font-weight:650;margin-bottom:8px}.card h3{font-size:15px;font-weight:600;margin:12px 0 2px}
+label{display:block;font-size:14px;color:var(--muted);margin:11px 0 4px}
+input,select,textarea{width:100%;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px;min-height:46px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;flex:0 0 22px;accent-color:var(--esp)}
+.marca{display:flex;align-items:center;gap:10px;color:var(--txt);font-size:15px}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+button{cursor:pointer;border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:600;background:var(--esp);color:#fff}
 button.sec{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
-button.small{padding:6px 10px;font-size:13px;font-weight:500}
+button.small{padding:8px 11px;font-size:14px;min-height:38px}
 button.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
-button:disabled{opacity:.5}
-.full{width:100%;margin-top:14px}
-nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:transparent;color:var(--muted);border-radius:0;padding:16px 0 12px;font-size:12px;font-weight:500;position:relative;min-width:0}
-nav button.on{color:var(--acc)}
-nav .badge{position:absolute;top:1px;left:50%;min-width:18px;padding:0 5px;margin-left:8px;border-radius:9px;background:var(--warn);color:#1a1205;font-size:10px;font-weight:700;line-height:15px}
-.pend{padding:12px 0;border-top:1px solid var(--line)}
-.pend:first-child{border-top:0}
-.pend .item{border-top:0;padding:0 0 8px}
-.pend .row{align-items:center}
-.pend .row button{flex:0 0 auto}
-.pend input{margin-top:8px;padding:8px 10px;font-size:15px}
-.proj .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.proj .top b{font-size:17px}
-.proj details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
-.proj summary{cursor:pointer;color:var(--acc);font-size:14px;font-weight:600}
-.proj .linha span:first-child{color:var(--muted)}
-.big{font-size:34px;font-weight:700;letter-spacing:-.01em}
-.muted{color:var(--muted);font-size:14px}
-.bar{height:10px;background:var(--card2);border-radius:6px;overflow:hidden;margin-top:6px}
-.bar>i{display:block;height:100%;background:var(--acc);border-radius:6px}
-.cat{margin:12px 0}
-.cat .top{display:flex;justify-content:space-between;font-size:15px}
-.cat summary{list-style:none;cursor:pointer}.cat summary::-webkit-details-marker{display:none}
-.cat .detalhe{margin:6px 0 4px 10px;padding-left:10px;border-left:2px solid var(--line);font-size:14px}
-.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
-.item:first-child{border-top:0}
-.item .d{flex:1;min-width:0}
-.item .d b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item .v{font-weight:600;white-space:nowrap}
-.tag{display:inline-block;font-size:12px;color:var(--muted);background:var(--card2);border-radius:6px;padding:1px 6px;margin-right:4px}
-.center{text-align:center}
-.login{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;padding:24px}
-.login h1{font-size:26px}
+button.link{background:none;color:var(--acc);padding:8px 0;text-align:left}
+button:disabled{opacity:.5}.full{width:100%;margin-top:14px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:flex;align-items:center;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1 1 auto;background:transparent;color:var(--muted);padding:13px 2px;font-size:14px;font-weight:500}
+nav button.on{color:var(--txt);font-weight:700}
+nav #btnMais{flex:0 0 54px;height:54px;border-radius:50%;background:var(--esp);color:#fff;font-size:30px;line-height:1;padding:0 0 4px}
+.big{font-size:30px;font-weight:700;letter-spacing:-.01em}.muted{color:var(--muted);font-size:14px}
+.bar{height:10px;background:var(--card2);border-radius:6px;overflow:hidden;margin-top:6px}.bar>i{display:block;height:100%;background:var(--acc);border-radius:6px}
+.linha,.toque{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px;padding:8px 0;width:100%;text-align:left}
+.linha>:last-child,.toque>:last-child{flex:0 0 auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.toque{background:none;color:var(--txt);font-weight:400;border-radius:0;border-top:1px solid var(--line);padding:11px 0}.toque b{font-weight:550;display:block;overflow-wrap:anywhere}.toque .v,.linha .v{font-weight:600}
+.toque i,.cor{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}
+.toque.semborda{border-top:0}.mais{color:var(--ok)}.dia{font-size:14px;color:var(--muted);font-weight:600;margin:14px 0 2px}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.item:first-child{border-top:0}.item .d{flex:1}.item .d b{display:block;font-weight:550;overflow-wrap:anywhere}.item .v{font-weight:600;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;color:var(--muted);background:var(--card2);border-radius:6px;padding:1px 6px;margin-right:4px}
+.aviso{background:var(--warnbg);color:var(--warn);padding:11px 13px;border-radius:10px;font-size:15px;margin-bottom:12px;width:100%;text-align:left;font-weight:500;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.nota{font-size:14px;color:var(--muted);margin-top:8px}
+.msg{padding:10px 12px;border-radius:10px;margin-top:10px;font-size:15px}.msg.ok{background:var(--card2);color:var(--ok)}.msg.err{background:var(--card2);color:var(--bad)}
+.passo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.passo b{font-size:17px}.passo button{background:var(--card2);color:var(--txt);min-width:46px;padding:9px 12px;font-size:20px;line-height:1}
+.pizza{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center}.pizza svg{flex:0 0 168px;width:168px;height:168px}.pizza .leg{flex:1 1 230px}
+.pizza path,.pizza circle{stroke:var(--card);stroke-width:2;stroke-linejoin:round}
+.grafico svg{display:block;width:100%;height:auto}.grafico text{fill:var(--muted);font-size:12px}.grafico .mes{cursor:pointer}.grafico .mes.on text{fill:var(--txt);font-weight:700}.grafico .fundo{fill:transparent}.grafico .mes.on .fundo{fill:var(--muted);fill-opacity:.14}
+.chave{display:flex;gap:16px;font-size:14px;margin-bottom:6px}
+.op{display:flex;flex-wrap:wrap;gap:8px}.op button{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:99px;padding:9px 14px;font-size:15px;font-weight:500}.op button.on{background:var(--esp);color:#fff;border-color:var(--esp)}
+#folha{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+#folha>div{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.cabf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.cabf h2{font-size:19px}.cabf button{background:var(--card2);color:var(--txt)}
+#lValor{font-size:34px;font-weight:700;padding:8px 12px}
+summary{cursor:pointer;color:var(--acc);font-size:15px;font-weight:600;padding:9px 0}
+.proj .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.proj .top b{font-size:17px}.proj details{margin-top:8px;border-top:1px solid var(--line)}
+.perm{display:flex;align-items:center;gap:10px;margin:6px 0}.perm span{flex:1}.perm select{width:auto;flex:0 0 140px;padding:8px}
+.center{text-align:center}.login{min-height:86vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;padding:24px}.login h1{font-size:26px}
 .code{font-family:ui-monospace,Consolas,monospace;background:var(--card2);padding:10px;border-radius:8px;word-break:break-all;font-size:14px;user-select:all}
-.msg{padding:10px 12px;border-radius:10px;margin-top:10px;font-size:14px}
-.msg.ok{background:rgba(63,182,139,.15);color:var(--acc)}
-.msg.err{background:rgba(224,96,90,.15);color:var(--bad)}
-.perm{display:flex;align-items:center;gap:10px;margin:6px 0}
-.perm span{flex:1}
-.perm select{width:auto;flex:0 0 140px;padding:8px}
-.linha{display:flex;justify-content:space-between;font-size:15px;padding:4px 0}
-.aviso{background:rgba(224,166,58,.15);color:var(--warn);padding:10px 12px;border-radius:10px;margin-top:10px;font-size:14px}
-.pizza{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-top:14px}
-.pizza svg{flex:0 0 auto;width:210px;height:210px;margin:0 auto;display:block}
-.pizza .leg{flex:1 1 250px;min-width:0}
-.fatia{cursor:pointer;stroke:var(--card);stroke-width:2;stroke-linejoin:round}
-.apagada{opacity:.35}
-.leg button{display:flex;width:100%;align-items:center;gap:8px;background:transparent;color:var(--txt);padding:7px 4px;font-size:15px;font-weight:400;text-align:left;border-radius:8px}
-.leg button.on{background:var(--card2)}
-.leg i,.chave i{flex:0 0 12px;width:12px;height:12px;border-radius:3px;display:inline-block}
-.leg .n{flex:1;min-width:0}.leg .p{color:var(--muted);font-size:13px;min-width:48px;text-align:right}
-.leg .v{white-space:nowrap;font-weight:600}
-.chave{display:flex;gap:16px;font-size:14px;margin-bottom:6px}.chave span{display:flex;align-items:center;gap:6px}
-.grafico svg{display:block;width:100%;height:auto}
-.grafico text{fill:var(--muted);font-size:11px}
-.grafico .mes{cursor:pointer}.grafico .mes.on text{fill:var(--txt);font-weight:600}
-.grafico .fundo{fill:transparent}.grafico .mes.on .fundo{fill:var(--muted);fill-opacity:.12}
-.pos{padding:10px 0;border-top:1px solid var(--line)}.pos .item{border-top:0;padding:0}
-.pos .item .d b{white-space:normal}
-.falta{color:var(--warn);font-weight:600;font-size:14px}
-.tabela{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
-.tabela th,.tabela td{text-align:right;padding:6px 0 6px 6px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
-.tabela th:first-child,.tabela td:first-child{text-align:left;padding-left:0}.tabela th{color:var(--muted);font-weight:500}
-summary.abre{cursor:pointer;color:var(--acc);font-size:14px;font-weight:600;padding:6px 0}
 .hidden{display:none!important}
 </style>
 </head>
 <body>
 
 <!-- ======================================================================
-     Finanças da Família — primeira versão (MVP)
+     Finanças da Família: versão por espaços (Casa, cada pessoa, Empresa).
      HTML único. Login Google + Realtime Database do projeto quest-family-ba2e2.
-     Estrutura no banco:
-       familias/{FAMILIA_ID}/mestre                      = uid do mestre
-       familias/{FAMILIA_ID}/membros/{uid}               = {nome, email}
-       familias/{FAMILIA_ID}/permissoes/{uid}/{area}     = 'ver' | 'editar'
+     Estrutura no banco (as chaves são as mesmas da versão anterior):
+       familias/{FAMILIA_ID}/mestre, membros/{uid}, permissoes/{uid}/{area} = 'ver' | 'editar'
        familias/{FAMILIA_ID}/areas/{area}/lancamentos/{id} =
-           {data:'AAAA-MM-DD', valorCentavos:int, categoria, descricao, autor:uid, criadoEm:timestamp}
-     Saldos (quanto há hoje; não são entrada nem gasto e não entram no mês):
-       familias/{FAMILIA_ID}/areas/{area}/saldo = {valorCentavos, data}          (contas)
-       familias/{FAMILIA_ID}/areas/{area}/posicoes/{id} =                        (investimentos e MEI)
-           {nome, tipo, instituicao, valorCentavos, data, nota, autor, atualizadoEm, historico}
-           sem valorCentavos = ainda falta informar.
-       Nos dois, historico/{AAAA-MM-DD} = centavos: cada valor já informado, pela data dele.
-     Projetos: cada projeto é uma área própria, "projeto-{id}", para a permissão
-     valer por projeto nas próprias regras do banco (quem não tem permissão não lê).
-       familias/{FAMILIA_ID}/areas/projeto-{id}/info =
-           {nome, tipo, metaCentavos, prazo:'AAAA-MM', arquivado, autor, criadoEm}
-       familias/{FAMILIA_ID}/areas/projeto-{id}/contribuicoes/{cid} =
-           {quem:nome, quemUid, tipo:'aporte'|'retirada', valorCentavos, data, descricao, autor, criadoEm}
-       familias/{FAMILIA_ID}/areas/projetos/itens/{id} = lista de projetos, só o mestre lê
-           (é por ela que o mestre sabe quais projetos existem; ninguém mais tem permissão na área "projetos").
-     Nenhum dado financeiro fica neste arquivo. Quem decide o acesso são as
-     regras do banco, não este código.
+           {data:'AAAA-MM-DD', valorCentavos:int > 0, categoria, descricao, autor:uid, criadoEm}
+         A categoria diz o sentido do dinheiro:
+           "Estorno: X"  diminui o gasto da categoria X;
+           "Transferência enviada" / "Transferência recebida", "Mesada" / "Mesada recebida",
+           "Retirada da empresa" / "Retirada recebida": as duas pontas de um registro só,
+           com o MESMO id nas duas áreas. Apagar uma apaga a outra.
+       areas/{area}/saldo = {valorCentavos, data, historico}: último saldo conferido. O app soma o que veio depois.
+       areas/{area}/posicoes/{id}: investimentos e caixinhas {nome, tipo, instituicao, valorCentavos, data, nota, historico}
+       areas/{area}/fixas/{id} = {nome, valorCentavos, dia, entrada, categoria, autor, pular:{'AAAA-MM':true}}
+       areas/casa/plano/guardarCentavos = quanto a casa quer guardar por mês
+       areas/projeto-{id}/info e /contribuicoes, areas/projetos/itens: metas (veja METAS).
+     Nenhum dado financeiro fica neste arquivo. Quem decide o acesso são as regras do banco.
      ====================================================================== -->
 
 <div id="telaLogin" class="login hidden">
@@ -137,7 +106,6 @@ summary.abre{cursor:pointer;color:var(--acc);font-size:14px;font-weight:600;padd
   <button id="btnEntrar">Entrar com Google</button>
   <div id="loginMsg"></div>
 </div>
-
 <div id="telaSemAcesso" class="login hidden">
   <h1>Acesso ainda não liberado</h1>
   <p class="muted center">Mande este código para o Alex liberar o seu acesso:</p>
@@ -148,111 +116,28 @@ summary.abre{cursor:pointer;color:var(--acc);font-size:14px;font-weight:600;padd
 </div>
 
 <div id="app" class="hidden">
-  <header>
-    <h1>Finanças da Família</h1>
-    <div class="who"><div id="quem"></div><a href="#" id="btnSair2" style="color:var(--muted)">sair</a></div>
-  </header>
-
+  <header id="topo"><div><div class="chips" id="espacos"></div><div id="heroi"></div></div></header>
   <main>
-    <!-- INÍCIO: gráficos e mês da visão escolhida -->
-    <section id="vPainel">
-      <div class="card" style="padding:10px 16px 14px">
-        <label for="pArea">O que ver</label><select id="pArea"></select>
-      </div>
-      <div class="card" id="cPizza">
-        <h2 id="inTitulo">Onde está o dinheiro</h2>
-        <div id="inPizza" class="muted">Carregando…</div>
-        <details id="inSaldos" style="margin-top:12px;border-top:1px solid var(--line);padding-top:8px">
-          <summary class="abre" id="inSaldosTit">Ver e atualizar os saldos</summary>
-          <div id="inLista" class="muted"></div>
-        <details id="inNovo" class="hidden" style="margin-top:12px;border-top:1px solid var(--line);padding-top:8px">
-          <summary class="abre">Adicionar investimento ou saldo</summary>
-          <form id="fPos" autocomplete="off">
-            <label for="psNome">Nome</label><input type="text" id="psNome" maxlength="60" placeholder="Ex.: CDB do banco" required>
-            <label for="psArea">De quem é</label><select id="psArea"></select>
-            <div class="row">
-              <div><label for="psTipo">Tipo</label><select id="psTipo"></select></div>
-              <div><label for="psInst">Instituição</label><input type="text" id="psInst" maxlength="40" placeholder="Ex.: banco"></div>
-            </div>
-            <div class="row">
-              <div><label for="psValor">Saldo (R$)</label><input type="text" id="psValor" inputmode="decimal" placeholder="vazio = falta informar"></div>
-              <div><label for="psData">Na data</label><input type="date" id="psData" required></div>
-            </div>
-            <label for="psNota">Observação (opcional)</label><input type="text" id="psNota" maxlength="100" placeholder="Ex.: valor em dólar e a cotação usada">
-            <button type="submit" class="full">Salvar</button>
-          </form>
-        </details>
-        </details>
-        <div id="psMsg"></div>
-      </div>
-      <div class="card" id="cEvolucao">
-        <h2>Evolução mês a mês</h2>
-        <div id="inEvolucao" class="muted">Carregando…</div>
-      </div>
-      <div class="card" id="cBarras">
-        <h2>Entradas e saídas por mês</h2>
-        <div id="inBarras" class="muted">Carregando…</div>
-      </div>
+    <section id="vInicio"></section>
+    <section id="vMov" class="hidden">
       <div class="card">
-        <label for="pMes" style="margin-top:0">Mês</label><input type="month" id="pMes" style="margin-bottom:14px">
-        <h2 id="pTitulo">Total do mês</h2>
-        <div class="big" id="pTotal">R$ 0,00</div>
-        <div class="muted" id="pQtd">Nenhum lançamento</div>
-        <div id="pGeral"></div>
-      </div>
-      <div class="card">
-        <h2>Por categoria</h2>
-        <p class="muted" style="margin:-6px 0 6px">Toque numa categoria para ver o que entrou nela.</p>
-        <div id="pCats" class="muted">Nada lançado neste mês.</div>
-      </div>
-      <div class="card">
-        <h2>Lançamentos</h2>
-        <select id="pFiltro" style="margin-bottom:8px"><option value="">Todas as categorias</option></select>
-        <div id="pLista" class="muted">Nada lançado neste mês.</div>
+        <div class="passo"><button type="button" data-passo="-1" aria-label="Mês anterior">‹</button><b data-mes></b><button type="button" data-passo="1" aria-label="Próximo mês">›</button></div>
+        <input type="search" id="mBusca" placeholder="Buscar em todos os meses" aria-label="Buscar">
+        <select id="mFiltro" style="margin-top:8px" aria-label="Mostrar"></select>
+        <div id="mLista"></div>
       </div>
     </section>
-
-    <!-- LANÇAR -->
-    <section id="vLancar" class="hidden">
-      <div class="card">
-        <h2>Novo lançamento</h2>
-        <form id="fLanc" autocomplete="off">
-          <div class="row">
-            <div><label for="lData">Data</label><input type="date" id="lData" required></div>
-            <div><label for="lValor">Valor (R$)</label><input type="text" id="lValor" inputmode="decimal" placeholder="0,00" required></div>
-          </div>
-          <label for="lCat">Categoria</label><select id="lCat"></select>
-          <label for="lDesc">Descrição</label><input type="text" id="lDesc" maxlength="120" placeholder="Ex.: mercado do sábado">
-          <label for="lArea">Área</label><select id="lArea"></select>
-          <button type="submit" class="full" id="btnSalvar">Salvar</button>
-          <div id="lMsg"></div>
-        </form>
-      </div>
-      <p class="muted center" id="lSemEditar"></p>
-    </section>
-
-    <!-- PENDENTES: o que está em Outros, para classificar -->
-    <section id="vPendentes" class="hidden">
-      <div class="card">
-        <h2>Para classificar</h2>
-        <p class="muted" style="margin:-6px 0 10px">Lançamentos que ficaram em Outros. Escolha a categoria e, se quiser, complete a descrição.</p>
-        <select id="pdArea" style="margin-bottom:8px"></select>
-        <div id="pdLista" class="muted">Carregando…</div>
-      </div>
-    </section>
-
-    <!-- PROJETOS E RESERVAS -->
-    <section id="vProjetos" class="hidden">
-      <div class="card" id="pjResumo"><h2>Projetos e reservas</h2><div class="muted">Carregando…</div></div>
+    <section id="vMetas" class="hidden">
+      <div class="card" id="pjResumo"><h2>Metas</h2><div class="muted">Carregando…</div></div>
       <div id="pjLista"></div>
       <div class="card hidden" id="pjNovoCard">
-        <h2>Novo projeto ou reserva</h2>
+        <h2>Nova meta</h2>
         <button class="sec full hidden" id="pjEmerg" style="margin-top:0">Criar a reserva de emergência</button>
         <form id="fProj" autocomplete="off">
           <label for="pjNome">Nome</label><input type="text" id="pjNome" maxlength="60" placeholder="Ex.: viagem de férias" required>
           <div class="row">
             <div><label for="pjTipo">Tipo</label><select id="pjTipo"></select></div>
-            <div><label for="pjMeta">Meta (R$)</label><input type="text" id="pjMeta" inputmode="decimal" placeholder="opcional"></div>
+            <div><label for="pjMeta">Quanto (R$)</label><input type="text" id="pjMeta" inputmode="decimal" placeholder="opcional"></div>
           </div>
           <label for="pjPrazo">Quero chegar lá até (opcional)</label><input type="month" id="pjPrazo">
           <p class="muted" id="pjDica" style="margin-top:6px"></p>
@@ -260,35 +145,37 @@ summary.abre{cursor:pointer;color:var(--acc);font-size:14px;font-weight:600;padd
           <div id="pjMsg"></div>
         </form>
       </div>
-      <details class="card hidden" id="pjArqCard"><summary class="muted">Concluídos ou arquivados</summary><div id="pjArquivados" style="margin-top:12px"></div></details>
+      <details class="card hidden" id="pjArqCard"><summary>Concluídas ou arquivadas</summary><div id="pjArquivados" style="margin-top:12px"></div></details>
     </section>
-
-    <!-- PESSOAS (só mestre) -->
-    <section id="vPessoas" class="hidden">
-      <div class="card">
-        <h2>Cadastrar pessoa</h2>
-        <p class="muted">A pessoa entra uma vez no app, vê o código dela e manda para você.</p>
-        <label for="nUid">Código da pessoa</label><input type="text" id="nUid" placeholder="código de usuário">
-        <div class="row">
-          <div><label for="nNome">Nome</label><input type="text" id="nNome" maxlength="40"></div>
-          <div><label for="nEmail">E-mail (opcional)</label><input type="email" id="nEmail"></div>
+    <section id="vMais" class="hidden">
+      <div class="card" id="cFixas"></div>
+      <div class="card" id="cSaldos"></div>
+      <details class="card hidden" id="cPessoas"><summary>Quem vê o quê</summary>
+        <p class="muted" style="margin:6px 0 10px">Contas e metas novas começam sem acesso para todo mundo. Só você muda isto.</p>
+        <div id="listaPessoas"></div>
+        <div class="card" style="margin-top:12px">
+          <h2>Cadastrar pessoa</h2>
+          <p class="muted">A pessoa entra uma vez no app, vê o código dela e manda para você.</p>
+          <label for="nUid">Código da pessoa</label><input type="text" id="nUid" placeholder="código de usuário">
+          <div class="row">
+            <div><label for="nNome">Nome</label><input type="text" id="nNome" maxlength="40"></div>
+            <div><label for="nEmail">E-mail (opcional)</label><input type="email" id="nEmail"></div>
+          </div>
+          <button class="full" id="btnAddPessoa">Cadastrar</button><div id="nMsg"></div>
         </div>
-        <button class="full" id="btnAddPessoa">Cadastrar</button>
-        <div id="nMsg"></div>
-      </div>
-      <p class="muted" style="margin:0 4px 16px">Áreas e projetos novos começam sem acesso para todo mundo. Cada projeto tem a sua linha: Ver mostra o projeto e quanto cada um guardou; Editar deixa lançar contribuições nele. Criar projetos e mudar meta e prazo é só do mestre.</p>
-      <div id="listaPessoas"></div>
+      </details>
+      <div class="card"><div class="linha"><span id="quem"></span><button class="sec small" id="btnSair2">Sair</button></div></div>
     </section>
   </main>
-
   <nav>
-    <button data-v="vPainel" class="on">Início</button>
-    <button data-v="vLancar">Lançar</button>
-    <button data-v="vPendentes" id="navPendentes" class="hidden">Pendentes<span class="badge hidden" id="pdBadge"></span></button>
-    <button data-v="vProjetos" id="navProjetos" class="hidden">Projetos</button>
-    <button data-v="vPessoas" id="navPessoas" class="hidden">Pessoas</button>
+    <button data-v="vInicio" class="on">Início</button>
+    <button data-v="vMov">Movimentos</button>
+    <button id="btnMais" aria-label="Lançar">+</button>
+    <button data-v="vMetas">Metas</button>
+    <button data-v="vMais">Mais</button>
   </nav>
 </div>
+<div id="folha" class="hidden" role="dialog" aria-modal="true"><div id="folhaCorpo"></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
@@ -314,815 +201,721 @@ const FIREBASE_CONFIG = {
    o mestre à mão no painel do Firebase (veja o LEIA-ME). */
 const FAMILIA_ID = "lusa";
 
-/* Áreas do app. A chave vai para o banco (sem acento nem espaço).
-   "investimentos" continua com a mesma chave (agora é a parte da família),
-   para não mexer no que já está gravado nem nas permissões já marcadas.
-   As áreas de cada filho guardam a chave antiga ("mesada-pedro", "mesada-sophia"),
-   para os lançamentos e as permissões que já existiam continuarem valendo.
-   As áreas do Alex também guardam as chaves antigas ("cartao", "conta-santander",
-   "investimentos-pessoais"); só o nome e o grupo mudaram. */
+/* ============ CONTAS E CATEGORIAS ============
+   Cada área tem um dono (grupo) e um nome curto. As chaves não mudam: os lançamentos
+   e as permissões já gravados continuam valendo. */
 const AREAS = {
-  "conta-santander":        "Alex · conta Santander",
-  "cartao":                 "Alex · cartão",
-  "investimentos-pessoais": "Alex · investimentos pessoais",
-  "indiara-conta":          "Indiara · conta",
-  "indiara-cartao":         "Indiara · cartão",
-  "indiara-investimentos":  "Indiara · investimentos",
-  "mesada-pedro":           "Pedro · conta Nubank e mesada",
-  "pedro-investimentos":    "Pedro · caixinha e investimentos",
-  "mesada-sophia":          "Sophia · conta Nubank e mesada",
-  "sophia-investimentos":   "Sophia · caixinha e investimentos",
-  "casa":                   "Dinheiro e outros gastos da família",
-  "investimentos":          "Investimentos da família",
-  "mei":                    "MEI (conta da empresa)"
+  "conta-santander":        ["Alex", "Conta Santander"],
+  "cartao":                 ["Alex", "Cartão"],
+  "investimentos-pessoais": ["Alex", "Investimentos"],
+  "indiara-conta":          ["Indiara", "Conta"],
+  "indiara-cartao":         ["Indiara", "Cartão"],
+  "indiara-investimentos":  ["Indiara", "Investimentos"],
+  "mesada-pedro":           ["Pedro", "Conta Nubank"],
+  "pedro-investimentos":    ["Pedro", "Caixinha e investimentos"],
+  "mesada-sophia":          ["Sophia", "Conta Nubank"],
+  "sophia-investimentos":   ["Sophia", "Caixinha e investimentos"],
+  "casa":                   ["Família", "Dinheiro vivo"],
+  "investimentos":          ["Família", "Investimentos da família"],
+  "mei":                    ["Empresa", "Conta da empresa"]
 };
-/* Como as áreas aparecem agrupadas (na aba Pessoas e nas listas de área).
-   Família: o que é de todos (casa, investimentos da família e os projetos e reservas).
-   Cada pessoa: as contas dela. A categoria diz para que foi o gasto. */
-const GRUPOS_AREAS = [
-  ["Alex",    ["conta-santander","cartao","investimentos-pessoais"]],
-  ["Indiara", ["indiara-conta","indiara-cartao","indiara-investimentos"]],
-  ["Pedro",   ["mesada-pedro","pedro-investimentos"]],
-  ["Sophia",  ["mesada-sophia","sophia-investimentos"]],
-  ["Família", ["casa","investimentos"]],
-  ["Empresa", ["mei"]]
-];
-const grupoDe = a => (GRUPOS_AREAS.find(([, ks]) => ks.includes(a)) || ["Outras"])[0];
-/* Projetos: área "projeto-{id}" para cada um; a lista fica em "projetos" (só o mestre). */
-const PREFIXO_PROJETO = "projeto-";
-const AREA_LISTA_PROJETOS = "projetos";
-const ehAreaProjeto = a => a.startsWith(PREFIXO_PROJETO);
-/* Visões gerais do painel (calculadas, sem área própria no banco):
-   "Geral da casa" junta todas as pessoas e a Família; "Geral · Pessoa" junta as áreas
-   daquela pessoa. A MEI só aparece na visão dela, nunca nas gerais. Os investimentos aparecem separados dos
-   gastos e não entram no resultado do mês. */
-const PESSOAS = ["Alex","Indiara","Pedro","Sophia"];
-const AREAS_A_PARTE = ["mei"];
+const PESSOAS = ["Alex","Indiara","Pedro","Sophia"], FILHOS = ["mesada-pedro","mesada-sophia"];
+const CARTOES = ["cartao","indiara-cartao"], AREA_EMPRESA = "mei", AREA_FAMILIA_INVEST = "investimentos";
 const AREAS_INVESTIMENTO = ["investimentos","investimentos-pessoais","indiara-investimentos","pedro-investimentos","sophia-investimentos"];
-/* Investimentos pessoais nunca entram no Geral da casa, nem para o mestre: só no Geral da própria pessoa
-   e na área dela. No Geral da casa entra só "Investimentos da família". */
-const AREAS_INVEST_PESSOAL = AREAS_INVESTIMENTO.filter(a => a !== "investimentos");
-const ehInvest = i => AREAS_INVESTIMENTO.includes(i.area);
-const ehVisaoGeral = v => v === "geral" || String(v).startsWith("pessoa:");
-const nomeVisao = v => v === "geral" ? "Geral da casa" : "Geral · " + String(v).slice(7);
-/* Todas as áreas da visão, com ou sem permissão (areasDaVisao dá só as que a pessoa pode ver). */
-function escopoVisao(v){
-  if (v === "geral") return Object.keys(AREAS).filter(a => !AREAS_A_PARTE.includes(a) && !AREAS_INVEST_PESSOAL.includes(a));
-  return ((GRUPOS_AREAS.find(g => g[0] === String(v).slice(7)) || [])[1]) || [];
-}
+const AREAS_POSICAO = AREAS_INVESTIMENTO.concat([AREA_EMPRESA]);
+const AREAS_CONTA = ["conta-santander","indiara-conta","mesada-pedro","mesada-sophia","casa",AREA_EMPRESA];
+const PREFIXO_PROJETO = "projeto-", AREA_LISTA_PROJETOS = "projetos";
+const ehAreaProjeto = a => a.startsWith(PREFIXO_PROJETO);
+const grupoDe = a => (AREAS[a] || ["Outras"])[0];
+const ehInvest = a => AREAS_INVESTIMENTO.includes(a), ehCartao = a => CARTOES.includes(a);
 
-const CATEGORIAS = ["Mercado","Combustível","Farmácia","Contas da casa","Escola",
-  "Saúde","Lazer","Assinaturas","Vestuário","Bichos de estimação","Mesada","Carro","Impostos","Família",
-  "Despesas da MEI","Outros"];
-/* Dinheiro que só muda de lugar dentro da família: não soma como gasto nem como entrada
-   em lugar nenhum (por exemplo, o débito da fatura na conta, se for lançado). */
-const CATEGORIAS_TRANSFERENCIA = ["Pagamento de fatura","Transferência entre contas","Aporte em investimento","Resgate de investimento"];
-/* Numa área de investimento, aporte e resgate são o próprio movimento: lá eles contam. */
-const contaNoTotal = i => !CATEGORIAS_TRANSFERENCIA.includes(i.categoria) || AREAS_INVESTIMENTO.includes(i.area);
-/* A mesada sai da conta de um e entra na do filho: no Geral da casa ela não conta.
-   No Geral de cada pessoa ela conta (gasto de quem paga, entrada de quem recebe). */
-const CATEGORIAS_MESADA = ["Mesada","Mesada recebida"];
-/* Categoria que manda o lançamento para a aba Pendentes. */
-const CATEGORIA_PENDENTE = "Outros";
-
-/* Entradas (dinheiro que entra). O banco só guarda valores positivos:
-   o que diz se é entrada ou gasto é a categoria. */
-const CATEGORIAS_ENTRADA = ["Salário","Rendimentos","Outras entradas","Entradas extras","Receita da MEI","Mesada recebida"];
-
-/* Saldos: fatias da pizza, com cor fixa por tipo (a ordem também é fixa: foi conferida
-   para daltonismo com estas cores vizinhas). */
+const PENDENTE = "Outros";
+const GASTOS = ["Mercado","Moradia Não-Me-Toque","Moradia Passo Fundo","Contas da casa","Móveis e utensílios","Combustível","Carro","Farmácia","Saúde","Escola",
+  "Lazer","Assinaturas","Vestuário","Bichos de estimação","Família","Mesada","Impostos",PENDENTE];
+const ENTRADAS = ["Salário","Retirada recebida","Rendimentos","Outras entradas","Entradas extras","Mesada recebida"];
+const EXTRAS = ["Entradas extras"];                 // 13º, férias, valores que não se repetem
+const DA_EMPRESA = ["Receita da MEI","Despesas da MEI","Imposto da MEI"];
+const RETIRADA = "Retirada da empresa";
+/* Dinheiro que só muda de lugar: nunca é gasto nem entrada. true = o dinheiro chega nesta conta. */
+const TRANSFERENCIAS = {"Transferência enviada":false, "Transferência recebida":true, "Pagamento de fatura":false,
+  "Aporte em investimento":false, "Resgate de investimento":true, "Transferência entre contas":false};
+const ESTORNO = "Estorno: ";
+/* Categorias que podem ter duas pontas com o mesmo id (um registro só). */
+const COM_PAR = ["Transferência enviada","Transferência recebida","Mesada","Mesada recebida",RETIRADA,"Retirada recebida","Aporte em investimento","Resgate de investimento"];
+/* Cor fixa por categoria na pizza; as demais ficam juntas em cinza. */
+const COR_CAT = {"Mercado":"--g1","Moradia Não-Me-Toque":"--g2","Moradia Passo Fundo":"--g3","Carro":"--g4","Família":"--g5","Saúde":"--g6","Lazer":"--g7",[PENDENTE]:"--g8"};
 const TIPOS_SALDO = {
-  "etf":        ["ETF", "#338ced"],
-  "renda-fixa": ["CDB e renda fixa", "#e76624"],
-  "tesouro":    ["Tesouro Direto", "#00a888"],
-  "acoes":      ["Ações", "#d28e05"],
-  "fii":        ["Fundos imobiliários", "#e24d8b"],
-  "cripto":     ["Criptomoedas", "#0aac23"],
-  "conta":      ["Conta e caixinha", "#9887ef"],
-  "outros":     ["Outros", "#93a4b5"]
+  "etf":["ETF","--g1"], "renda-fixa":["CDB e renda fixa","--g2"], "tesouro":["Tesouro Direto","--g3"], "acoes":["Ações","--g4"],
+  "fii":["Fundos imobiliários","--g5"], "cripto":["Criptomoedas","--g6"], "conta":["Conta e caixinha","--g7"], "outros":["Outros","--g0"]
 };
-const AREAS_POSICAO = AREAS_INVESTIMENTO.concat(["mei"]);          // guardam saldos por investimento
-const AREAS_CONTA = ["conta-santander","indiara-conta","mesada-pedro","mesada-sophia"]; // guardam um saldo só
-const COR_ENTRADA = "#00a888", COR_SAIDA = "#e76624", COR_EVOLUCAO = "#338ced";
-const MESES_BARRAS = 6, MESES_EVOLUCAO = 12;
-
-/* Tipos de projeto ou reserva. */
-const TIPOS_PROJETO = {
-  "emergencia": "Reserva de emergência",
-  "compra":     "Compra",
-  "construcao": "Construção ou reforma",
-  "viagem":     "Viagem",
-  "reserva":    "Outra reserva",
-  "outro":      "Outro"
-};
-/* Entradas que não se repetem todo mês (13º, férias, estornos, valores avulsos).
-   A Visão geral mostra o resultado do mês com e sem elas. */
-const CATEGORIAS_EXTRA = ["Entradas extras"];
+const TIPOS_PROJETO = {"emergencia":"Reserva de emergência","compra":"Compra","construcao":"Construção ou reforma","viagem":"Viagem","reserva":"Outra reserva","outro":"Outro"};
+const MESES_BARRAS = 6, MESES_EVOLUCAO = 12, DIAS_FECHA_ANTES = 6;
 /* ====================================== */
 
 firebase.initializeApp(FIREBASE_CONFIG);
 const auth = firebase.auth();
 const db = firebase.database();
 const base = db.ref("familias/" + FAMILIA_ID);
+const AGORA = () => firebase.database.ServerValue.TIMESTAMP;
 
-let eu = null;           // usuário logado
-let souMestre = false;
-let minhasPerms = {};    // {area: 'ver'|'editar'} (para o mestre: todas = 'editar')
-let ouvinte = null;      // listener do painel
+let eu = null, souMestre = false, minhasPerms = {}, catalogo = {};
+let dados = {}, faltaLer = new Set(), ouvintes = [];   // dados[area] = tudo o que há na área, ao vivo
+let esp = "", mes = "", tela1 = "vInicio", verPor = "categoria";
 
 const $ = id => document.getElementById(id);
 const show = (el, on) => el.classList.toggle("hidden", !on);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const brl = c => (c/100).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
-let catalogo = {};       // lista de projetos {id: {nome, tipo, ...}} (o mestre lê toda; os outros, só os seus)
-const nomeArea = a => AREAS[a] || (ehAreaProjeto(a) && catalogo[a.slice(PREFIXO_PROJETO.length)]
-  ? "Projeto: " + catalogo[a.slice(PREFIXO_PROJETO.length)].nome : a);
-const ehEntrada = i => CATEGORIAS_ENTRADA.includes(i.categoria);
-/* Lançamento manual = chave criada pelo app (push do Firebase, começa com "-").
-   Os importados de fatura ou extrato têm chave própria e não mostram o botão de apagar. */
-const ehManual = i => String(i.id || "").startsWith("-");
-const hojeISO = () => { const d = new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
-const msg = (el, texto, tipo) => { el.innerHTML = texto ? `<div class="msg ${tipo}">${esc(texto)}</div>` : ""; };
+const brl = c => (c < 0 ? "−" : "") + (Math.abs(c)/100).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
+const p2 = n => String(n).padStart(2, "0");
+const hojeISO = () => { const d = new Date(); return d.getFullYear() + "-" + p2(d.getMonth()+1) + "-" + p2(d.getDate()); };
+const dataBR = d => String(d || "").split("-").reverse().join("/");
+const diaMes = d => dataBR(d).slice(0, 5);
+const somaMes = (m, k) => { const [y, n] = m.split("-").map(Number), t = new Date(y, n - 1 + k, 1); return t.getFullYear() + "-" + p2(t.getMonth()+1); };
+const nomeMes = (m, curto) => { const [y, n] = m.split("-").map(Number), t = new Date(y, n - 1, 1);
+  if (curto) return t.toLocaleDateString("pt-BR", {month:"short"}).replace(".", "");
+  return t.toLocaleDateString("pt-BR", {month:"long"}) + (m.slice(0,4) === hojeISO().slice(0,4) ? "" : " de " + y); };
+const ultimoDia = m => { const [y, n] = m.split("-").map(Number); return new Date(y, n, 0).getDate(); };
+const msg = (el, texto, tipo) => { el.innerHTML = texto ? `<div class="msg ${tipo}" role="status">${esc(texto)}</div>` : ""; };
+const lembra = (k, v) => { try { if (v === undefined) return localStorage.getItem("fin." + k) || ""; localStorage.setItem("fin." + k, v); } catch (e) {} return ""; };
+const pode = a => minhasPerms[a] === "editar";
+const nomeConta = (a, e = esp) => !AREAS[a] ? a : AREAS[a][0] === e || AREAS[a][0] === "Família" || AREAS[a][0] === "Empresa" ? AREAS[a][1] : AREAS[a][1] + " · " + AREAS[a][0];
 
-function tela(qual){
-  show($("telaLogin"), qual==="login");
-  show($("telaSemAcesso"), qual==="sem");
-  show($("app"), qual==="app");
+/* ---------- ESPAÇOS: de quem é o dinheiro ----------
+   Casa: as contas de todas as pessoas, o dinheiro vivo e os investimentos da família.
+   Investimentos pessoais e a empresa nunca entram na Casa. */
+const minhasAreas = () => Object.keys(AREAS).filter(a => minhasPerms[a]);
+const areasDe = e => minhasAreas().filter(a => e === "Casa"
+  ? a !== AREA_EMPRESA && (!ehInvest(a) || a === AREA_FAMILIA_INVEST) : grupoDe(a) === e);
+function espacos(){
+  const l = [], grupos = new Set(minhasAreas().map(grupoDe));
+  const pess = PESSOAS.filter(p => grupos.has(p));
+  if (grupos.has("Família") || pess.length > 1) l.push("Casa");
+  return l.concat(pess, grupos.has("Empresa") ? ["Empresa"] : []);
 }
 
-/* ---------- LOGIN ---------- */
+/* ---------- AS CONTAS DO DINHEIRO ---------- */
+const itensDe = areas => [].concat(...areas.map(a => Object.entries((dados[a] || {}).lancamentos || {}).map(([id, x]) => Object.assign({id, area:a}, x))));
+const doMes = (l, m) => l.filter(i => (i.data || "").startsWith(m));
+const catBase = i => { const c = i.categoria || PENDENTE; return c.startsWith(ESTORNO) ? c.slice(ESTORNO.length) : c; };
+/* No cartão não existe entrada: o que volta (estorno, desconto) diminui o gasto. */
+const ehEstorno = i => (i.categoria || "").startsWith(ESTORNO) || (ehCartao(i.area) && ENTRADAS.includes(i.categoria));
+const conhecida = c => GASTOS.includes(c) || ENTRADAS.includes(c) || DA_EMPRESA.includes(c) || c === RETIRADA || c in TRANSFERENCIAS;
+/* Lançamento da empresa parado numa conta pessoal: não soma na família e pede uma decisão. */
+const empresaForaDoLugar = i => i.area !== AREA_EMPRESA && (DA_EMPRESA.includes(catBase(i)) || i.categoria === RETIRADA);
+const ehPendente = i => !(i.categoria || "").startsWith(ESTORNO) && (catBase(i) === PENDENTE || !conhecida(catBase(i))) || empresaForaDoLugar(i);
+
+/* O que um lançamento faz no mês de um espaço: null = nada (só mudou de lugar). */
+function efeito(i, e){
+  const c = catBase(i), v = i.valorCentavos || 0;
+  if (ehInvest(i.area) || c in TRANSFERENCIAS || empresaForaDoLugar(i)) return null;
+  if (i.area === AREA_EMPRESA) return c === RETIRADA ? {t:"retirada", v, c}
+    : c === "Receita da MEI" || (ENTRADAS.includes(c) && !ehEstorno(i)) ? {t:"entrada", v, c} : {t:"gasto", v: ehEstorno(i) ? -v : v, c};
+  if (ehEstorno(i)) return {t:"gasto", v:-v, c: ENTRADAS.includes(c) ? "Estornos e descontos" : c};
+  // Na Casa, a mesada que chegou na conta do filho sai do gasto: lá ela vira o gasto dele.
+  if (e === "Casa" && c === "Mesada recebida") return {t:"gasto", v:-v, c:"Mesada"};
+  return {t: ENTRADAS.includes(c) ? "entrada" : "gasto", v, c};
+}
+function resumo(itens, e){
+  const r = {entrou:0, saiu:0, retirada:0, extras:0, cats:{}, donos:{}, qtd:itens.length};
+  itens.forEach(i => {
+    const f = efeito(i, e); if (!f) return;
+    if (f.t === "entrada") { r.entrou += f.v; if (EXTRAS.includes(f.c)) r.extras += f.v; return; }
+    if (f.t === "retirada") { r.retirada += f.v; return; }
+    r.cats[f.c] = (r.cats[f.c] || 0) + f.v;
+    if (f.c !== "Mesada" || e !== "Casa") { const g = grupoDe(i.area) === "Família" ? "Dinheiro vivo" : grupoDe(i.area); r.donos[g] = (r.donos[g] || 0) + f.v; }
+  });
+  // Se só a conta do filho estiver visível, a mesada ficaria negativa: aí ela não conta.
+  if (e === "Casa") { if (r.cats.Mesada < 0) delete r.cats.Mesada; if (r.cats.Mesada) r.donos["Mesada"] = r.cats.Mesada; }
+  r.saiu = Object.values(r.cats).reduce((s, v) => s + v, 0);
+  r.sobrou = r.entrou - r.saiu - r.retirada;
+  return r;
+}
+
+/* Quanto o lançamento mexe no saldo da própria conta. */
+function noSaldo(i){
+  const c = catBase(i), v = i.valorCentavos || 0;
+  const entra = ehEstorno(i) || ENTRADAS.includes(c) || c === "Receita da MEI" || TRANSFERENCIAS[c] === true;
+  return entra ? v : -v;
+}
+/* Saldo de hoje: o último conferido, mais o que foi lançado com data depois dele. */
+function saldoHoje(a){
+  const s = (dados[a] || {}).saldo;
+  if (!s || typeof s.valorCentavos !== "number") return null;
+  const depois = itensDe([a]).filter(i => i.data > (s.data || "") && i.data <= hojeISO());
+  return {v: s.valorCentavos + depois.reduce((t, i) => t + noSaldo(i), 0), conferido: s.valorCentavos, data: s.data, depois: depois.length};
+}
+const posicoesDe = a => Object.entries((dados[a] || {}).posicoes || {}).map(([id, p]) => Object.assign({id, area:a}, p,
+  {nome: p.nome || "Sem nome", tipo: TIPOS_SALDO[p.tipo] ? p.tipo : "outros", valor: typeof p.valorCentavos === "number" ? p.valorCentavos : null}));
+
+/* ---------- O QUE AINDA VAI VENCER ---------- */
+const semAcento = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const palavras = s => semAcento(s).split(/[^a-z]+/).filter(p => p.length > 3);
+const fixasDe = areas => [].concat(...areas.map(a => Object.entries((dados[a] || {}).fixas || {}).map(([id, f]) => Object.assign({id, area:a}, f))));
+/* Uma conta fixa está paga quando há no mês um lançamento parecido: mesmo sentido e a mesma palavra
+   do nome, ou a mesma categoria com valor até 10% diferente. Cada lançamento paga uma conta só. */
+function pagamentosDoMes(areas, m){
+  const usados = new Set(), pago = {};
+  const itens = doMes(itensDe(areas), m);
+  const tentar = regra => fixasDe(areas).forEach(f => {
+    if (pago[f.id]) return;
+    const i = itens.find(x => x.area === f.area && !usados.has(x.id) && ENTRADAS.includes(catBase(x)) === !!f.entrada && !ehEstorno(x) && !(catBase(x) in TRANSFERENCIAS) && regra(x, f));
+    if (i) { usados.add(i.id); pago[f.id] = i; }
+  });
+  const perto = (x, f, t) => Math.abs(x.valorCentavos - f.valorCentavos) <= f.valorCentavos * t;
+  const mesmaPalavra = (x, f) => { const d = palavras(limpa(x.descricao)); return palavras(f.nome).some(p => d.includes(p)); };
+  tentar((x, f) => mesmaPalavra(x, f) && perto(x, f, .02));
+  tentar((x, f) => mesmaPalavra(x, f) && perto(x, f, .5));
+  tentar((x, f) => catBase(x) === f.categoria && perto(x, f, .1));
+  return pago;
+}
+const dataFixa = (f, m) => m + "-" + p2(Math.min(f.dia || 1, ultimoDia(m)));
+/* Parcelas "3/10" que ainda continuam depois da última fatura lançada. */
+function parcelas(a, m){
+  const itens = itensDe([a]), meses = [...new Set(itens.map(i => (i.data || "").slice(0, 7)))].filter(x => x && x < m).sort();
+  if (!meses.length || doMes(itens, m).length) return null;
+  const ult = meses[meses.length - 1]; let k = 0;
+  while (somaMes(ult, k) < m) k++;
+  let v = 0, n = 0; const dias = {};
+  doMes(itens, ult).forEach(i => {
+    dias[i.data] = (dias[i.data] || 0) + 1;
+    const p = parcelaDe(i.descricao);
+    if (p && !ehEstorno(i) && p[0] + k <= p[1]) { v += i.valorCentavos; n++; }
+  });
+  const dia = Number((Object.entries(dias).sort((x, y) => y[1] - x[1])[0] || ["2000-01-20"])[0].slice(8));
+  return n ? {v, n, data: m + "-" + p2(Math.min(dia, ultimoDia(m)))} : null;
+}
+/* "parc 03/10" ou "parcela 3 de 10" na descrição. */
+function parcelaDe(t){
+  const m = String(t || "").match(/\bparc\w*\.?\s*(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})/i), a = m && Number(m[1]), b = m && Number(m[2]);
+  return m && a >= 1 && a <= b ? [a, b] : null;
+}
+/* A descrição importada traz a origem ("Loja · compra 12/04 · parc 08/08 · fat. ..." ou "... (extr. Santander)"). Na tela vai só o começo. */
+const limpa = t => String(t || "").split(/ · (?=compra |parc |fat\.)/)[0].replace(/\s*\((extr|fat)\.[^)]*\)\s*$/i, "").trim();
+const detalhe = t => { const c = String(t || "").match(/compra (\d{1,2}\/\d{1,2})/), p = parcelaDe(t); return [c && "compra de " + c[1], p && `parcela ${p[0]} de ${p[1]}`].filter(Boolean).join(", "); };
+/* Contas que faltam no mês m (de hoje em diante ou já vencidas sem pagamento), em ordem de data. */
+function aVencer(areas, m){
+  const pago = pagamentosDoMes(areas, m), l = [];
+  fixasDe(areas).forEach(f => { if (!pago[f.id] && !(f.pular || {})[m] && !(f.desde && f.desde > m)) l.push({nome:f.nome, v:f.valorCentavos, data:dataFixa(f, m), entrada:!!f.entrada, fixa:f}); });
+  const hoje = hojeISO(), futuros = doMes(itensDe(areas), m).filter(i => i.data > hoje);
+  CARTOES.filter(a => areas.includes(a)).forEach(a => {
+    const d = futuros.filter(i => i.area === a);
+    if (d.length) l.push({nome:"Fatura · " + nomeConta(a), v:d.reduce((s, i) => s - noSaldo(i), 0), data:d[0].data, area:a});
+    else { const p = parcelas(a, m); if (p) l.push({nome:"Fatura · " + nomeConta(a), v:p.v, data:p.data, area:a, obs:p.n > 1 ? `Só as ${p.n} parcelas já certas` : "Só 1 parcela já certa"}); }
+  });
+  futuros.filter(i => !ehCartao(i.area)).forEach(i => { const f = efeito(i, "Casa"); if (f && f.v > 0) l.push({nome:limpa(i.descricao) || i.categoria, v:f.v, data:i.data, entrada:f.t === "entrada", item:i}); });
+  return l.sort((x, y) => x.data.localeCompare(y.data));
+}
+/* Quanto ainda dá para gastar no mês de hoje. Sem nenhuma entrada fixa cadastrada, não dá para prever. */
+function livre(e){
+  const areas = areasDe(e), m = hojeISO().slice(0, 7), hoje = hojeISO();
+  const r = resumo(doMes(itensDe(areas), m).filter(i => i.data <= hoje), e), falta = aVencer(areas, m);
+  const vencer = falta.filter(x => !x.entrada).reduce((s, x) => s + x.v, 0), receber = falta.filter(x => x.entrada).reduce((s, x) => s + x.v, 0);
+  const meta = e === "Casa" ? ((dados.casa || {}).plano || {}).guardarCentavos || 0 : 0;
+  const jaGuardou = doMes(itensDe(areas.filter(a => !ehInvest(a))), m).filter(i => i.categoria === "Aporte em investimento").reduce((s, i) => s + i.valorCentavos, 0);
+  const guardar = Math.max(0, meta - jaGuardou);
+  return {m, entrou:r.entrou, receber, saiu:r.saiu, vencer, guardar, livre: r.entrou + receber - r.saiu - vencer - guardar,
+    pronto: fixasDe(areas).some(f => f.entrada)};
+}
+
+/* ---------- ENTRADA NO APP ---------- */
+function tela(qual){ show($("telaLogin"), qual === "login"); show($("telaSemAcesso"), qual === "sem"); show($("app"), qual === "app"); }
 $("btnEntrar").onclick = async () => {
   const prov = new firebase.auth.GoogleAuthProvider();
   prov.setCustomParameters({prompt:"select_account"});
-  try {
-    await auth.signInWithPopup(prov);
-  } catch (e) {
-    if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") {
-      await auth.signInWithRedirect(prov);
-    } else if (e.code === "auth/unauthorized-domain") {
-      msg($("loginMsg"), "Este endereço ainda não está liberado no login do Firebase (Authentication > Configurações > Domínios autorizados).", "err");
-    } else if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") {
-      msg($("loginMsg"), "Não deu para entrar: " + e.message, "err");
-    }
+  try { await auth.signInWithPopup(prov); }
+  catch (e) {
+    if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") await auth.signInWithRedirect(prov);
+    else if (e.code === "auth/unauthorized-domain") msg($("loginMsg"), "Este endereço ainda não está liberado no login do Firebase (Authentication > Configurações > Domínios autorizados).", "err");
+    else if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") msg($("loginMsg"), "Não deu para entrar: " + e.message, "err");
   }
 };
-const sair = e => { if (e) e.preventDefault(); auth.signOut(); };
-$("btnSair1").onclick = sair; $("btnSair2").onclick = sair;
+$("btnSair1").onclick = $("btnSair2").onclick = () => auth.signOut();
 $("btnCopiarUid").onclick = () => navigator.clipboard && navigator.clipboard.writeText(eu.uid);
 
 auth.onAuthStateChanged(async user => {
-  if (ouvinte) { ouvinte.off(); ouvinte = null; }
-  desligarProjetos();
+  ouvintes.forEach(r => r.off()); ouvintes = []; dados = {}; fecharFolha(); desligarProjetos();
   eu = user;
   if (!user) { tela("login"); return; }
-
-  // Quem é membro consegue ler "mestre"; quem não é recebe permissão negada.
   let mestreUid = null;
-  try {
-    mestreUid = (await base.child("mestre").get()).val();
-  } catch (e) {
+  try { mestreUid = (await base.child("mestre").get()).val(); }   // só membro consegue ler
+  catch (e) {
     $("meuUid").textContent = user.uid;
     $("semAcessoEmail").textContent = user.email ? "Conta: " + user.email : "";
-    tela("sem");
-    return;
+    tela("sem"); return;
   }
   souMestre = mestreUid === user.uid;
-
   if (souMestre) {
-    minhasPerms = {};
-    Object.keys(AREAS).forEach(a => minhasPerms[a] = "editar");
+    minhasPerms = {}; Object.keys(AREAS).forEach(a => minhasPerms[a] = "editar");
     catalogo = {};
     try { await migrarProjetos(); catalogo = (await base.child("areas/" + AREA_LISTA_PROJETOS + "/itens").get()).val() || {}; }
     catch (e) { console.warn("projetos", e); }
     Object.keys(catalogo).forEach(pid => minhasPerms[PREFIXO_PROJETO + pid] = "editar");
   } else {
-    try { minhasPerms = (await base.child("permissoes/" + user.uid).get()).val() || {}; }
-    catch (e) { minhasPerms = {}; }
+    try { minhasPerms = (await base.child("permissoes/" + user.uid).get()).val() || {}; } catch (e) { minhasPerms = {}; }
   }
-
-  $("quem").textContent = (user.displayName || user.email || "") + (souMestre ? " · mestre" : "");
-  show($("navPessoas"), souMestre);
-  show($("navPendentes"), areasLancamento().some(a => minhasPerms[a] === "editar"));
-  show($("navProjetos"), souMestre || Object.keys(minhasPerms).some(ehAreaProjeto));
-  montarSelects();
-  tela("app");
-  abrir("vPainel");
+  $("quem").textContent = user.displayName || user.email || "";
+  show($("cPessoas"), souMestre);
+  mes = hojeISO().slice(0, 7);
+  const l = espacos(); esp = l.includes(lembra("esp")) ? lembra("esp") : l[0] || "";
+  $("pjTipo").innerHTML = Object.entries(TIPOS_PROJETO).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+  tela("app"); ligarDados(); abrir("vInicio");
   if (souMestre) carregarPessoas();
-  carregarPendentes();
   ligarProjetos();
 });
 
+/* Um ouvinte por área: tudo o que está na tela sai de "dados", sempre atual. */
+function ligarDados(){
+  const areas = minhasAreas(); faltaLer = new Set(areas);
+  areas.forEach(a => {
+    const r = base.child("areas/" + a); ouvintes.push(r);
+    r.on("value", sn => { dados[a] = sn.val() || {}; faltaLer.delete(a); desenhar(); }, () => { faltaLer.delete(a); erroLer = true; desenhar(); });
+  });
+  desenhar();
+}
+let erroLer = false;
+
 /* ---------- NAVEGAÇÃO ---------- */
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => abrir(b.dataset.v));
+document.querySelectorAll("nav button[data-v]").forEach(b => b.onclick = () => abrir(b.dataset.v));
 function abrir(v){
-  ["vPainel","vLancar","vPendentes","vProjetos","vPessoas"].forEach(id => show($(id), id===v));
-  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v===v));
-  if (v==="vPainel") { carregarPainel(); carregarInicio(); }
-  if (v==="vPendentes") carregarPendentes();
+  tela1 = v;
+  ["vInicio","vMov","vMetas","vMais"].forEach(id => show($(id), id === v));
+  document.querySelectorAll("nav button[data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  window.scrollTo(0, 0); desenhar();
+}
+function trocarEspaco(e){ esp = e; lembra("esp", e); mes = hojeISO().slice(0, 7); $("mBusca").value = ""; filtro = ""; desenhar(); }
+document.querySelectorAll("[data-passo]").forEach(b => b.onclick = () => { mes = somaMes(mes, Number(b.dataset.passo)); desenhar(); });
+
+function desenhar(){
+  const l = espacos();
+  document.body.dataset.esp = esp === "Casa" ? "casa" : esp === "Empresa" ? "empresa" : "pessoa";
+  show($("espacos"), l.length > 1);
+  $("espacos").innerHTML = l.map(e => `<button type="button" data-e="${esc(e)}" class="${e === esp ? "on" : ""}" aria-pressed="${e === esp}">${esc(e)}</button>`).join("");
+  $("espacos").querySelectorAll("button").forEach(b => b.onclick = () => trocarEspaco(b.dataset.e));
+  show($("btnMais"), minhasAreas().some(pode));
+  if (!l.length) { $("heroi").innerHTML = `<div class="rot">Nenhuma conta liberada para você ainda. Peça ao Alex.</div>`; $("vInicio").innerHTML = ""; return; }
+  if (faltaLer.size) { $("heroi").innerHTML = `<div class="rot">Carregando…</div>`; $("vInicio").innerHTML = ""; return; }
+  document.querySelectorAll("[data-mes]").forEach(x => x.textContent = nomeMes(mes));
+  heroi();
+  if (tela1 === "vInicio") inicio();
+  if (tela1 === "vMov") movimentos();
+  if (tela1 === "vMais") mais();
+  if (tela1 === "vMetas") desenharProjetos();
 }
 
-/* Áreas com lançamentos que a pessoa vê (sem as de projetos). */
-const ordemArea = a => { const i = Object.keys(AREAS).indexOf(a); return i < 0 ? 999 : i; };
-const areasLancamento = () => Object.keys(minhasPerms).filter(a => !ehAreaProjeto(a) && a !== AREA_LISTA_PROJETOS)
-  .sort((x,y) => ordemArea(x) - ordemArea(y));
-
-/* <option> das áreas, em grupos por pessoa quando há mais de um grupo. */
-function opcoesAgrupadas(areas){
-  const grupos = [];
-  areas.forEach(a => { const g = grupoDe(a); let x = grupos.find(y => y[0] === g); if (!x) grupos.push(x = [g, []]); x[1].push(a); });
-  const op = a => `<option value="${esc(a)}">${esc(nomeArea(a))}</option>`;
-  return grupos.length > 1 ? grupos.map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(op).join("")}</optgroup>`).join("")
-    : areas.map(op).join("");
-}
-
-function montarSelects(){
-  const areas = areasLancamento();
-  const editaveis = areas.filter(a => minhasPerms[a] === "editar");
-  const pessoas = PESSOAS.filter(p => escopoVisao("pessoa:" + p).some(a => minhasPerms[a]));
-  $("pArea").innerHTML = (areas.length > 1
-      ? `<optgroup label="Visões gerais">` + (soUmaPessoa() ? "" : `<option value="geral">Geral da casa</option>`)
-        + pessoas.map(p => `<option value="pessoa:${esc(p)}">Geral · ${esc(p)}</option>`).join("") + `</optgroup>` : "")
-    + opcoesAgrupadas(areas)
-    || `<option value="">Nenhuma área liberada</option>`;
-  $("lArea").innerHTML = opcoesAgrupadas(editaveis);
-  $("lCat").innerHTML = `<optgroup label="Gastos">${CATEGORIAS.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`
-    + `<optgroup label="Entradas">${CATEGORIAS_ENTRADA.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`
-    + `<optgroup label="Transferências (não somam)">${CATEGORIAS_TRANSFERENCIA.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`;
-  $("pMes").value = hojeISO().slice(0,7);
-  $("lData").value = hojeISO();
-  $("pdArea").innerHTML = (editaveis.length > 1 ? `<option value="">Todas as áreas</option>` : "")
-    + editaveis.map(a => `<option value="${esc(a)}">${esc(nomeArea(a))}</option>`).join("");
-  $("pjTipo").innerHTML = Object.entries(TIPOS_PROJETO).map(([k,v]) => `<option value="${k}">${esc(v)}</option>`).join("");
-  const comSaldo = editaveis.filter(a => AREAS_POSICAO.includes(a));
-  $("psArea").innerHTML = opcoesAgrupadas(comSaldo);
-  $("psTipo").innerHTML = Object.entries(TIPOS_SALDO).map(([k,v]) => `<option value="${k}">${esc(v[0])}</option>`).join("");
-  $("psData").value = hojeISO();
-  $("inSaldos").open = AREAS_POSICAO.includes($("pArea").value);
-  show($("inNovo"), comSaldo.length > 0);
-  const podeLancar = editaveis.length > 0;
-  show($("fLanc"), podeLancar);
-  $("lSemEditar").textContent = podeLancar ? "" : "Você ainda não pode lançar em nenhuma área. Peça ao Alex para liberar.";
-}
-
-/* ---------- GRÁFICOS DA VISÃO ----------
-   Acompanham o que está escolhido em "O que ver":
-   Geral da casa e Geral de cada pessoa: pizza dos saldos e barras por mês.
-   Área de investimento: pizza por tipo, saldos e evolução. MEI: tudo dela, à parte da casa.
-   Saldo não é lançamento: não mexe no resultado de mês nenhum. */
-let posicoes = {};       // {area: {id: posição}}
-let itensMeses = null, mesesLidos = [];  // lançamentos dos últimos meses, de todas as áreas que a pessoa vê
-let resumoMeses = [], fatiaAberta = "", mesEvolucao = "", rodadaInicio = 0;
-const dataBR = d => String(d || "").split("-").reverse().join("/");
-const mesBR = (m, longo) => { const [y, n] = m.split("-").map(Number);
-  return new Date(y, n - 1, 1).toLocaleDateString("pt-BR", longo ? {month:"long", year:"numeric"} : {month:"short"}).replace(".", ""); };
-
-/* Quem só vê as contas de uma pessoa não precisa do Geral da casa: o Geral dela já é tudo. */
-function soUmaPessoa(){
-  const grupos = [...new Set(areasLancamento().filter(a => !AREAS_A_PARTE.includes(a)).map(grupoDe))];
-  return grupos.length === 1 && PESSOAS.includes(grupos[0]);
-}
-const areasDaVisao = v => ehVisaoGeral(v) ? areasLancamento().filter(a => escopoVisao(v).includes(a)) : [v].filter(a => minhasPerms[a]);
-
-async function carregarInicio(){
-  const rodada = ++rodadaInicio, areas = areasLancamento();
-  const ler = c => base.child("areas/" + c).get().then(sn => sn.val());
-  let falhou = false;
-  const tentar = p => p.catch(() => { falhou = true; return null; });
-  const [ano, mAtual] = hojeISO().split("-").map(Number), meses = [];
-  for (let k = MESES_BARRAS - 1; k >= 0; k--) {
-    const t = new Date(ano, mAtual - 1 - k, 1);
-    meses.push(t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0"));
-  }
-  const novasPos = {}, novosSaldos = {};
-  const [, , listas] = await Promise.all([
-    Promise.all(areas.filter(a => AREAS_POSICAO.includes(a)).map(a => tentar(ler(a + "/posicoes")).then(v => { novasPos[a] = v || {}; }))),
-    Promise.all(areas.filter(a => AREAS_CONTA.includes(a)).map(a => tentar(ler(a + "/saldo")).then(v => { if (v) novosSaldos[a] = v; }))),
-    // Lê a lista toda e filtra aqui: get() com orderByChild exige um índice nas regras, que não está publicado.
-    Promise.all(areas.filter(a => !AREAS_INVESTIMENTO.includes(a)).map(a => tentar(base.child("areas/" + a + "/lancamentos").get()
-      .then(sn => { const l = []; sn.forEach(c => { l.push(Object.assign({id:c.key, area:a}, c.val())); });
-        return l.filter(i => (i.data || "") >= meses[0] + "-01" && (i.data || "") <= meses[meses.length-1] + "-31"); }))))
-  ]);
-  if (rodada !== rodadaInicio) return;   // já começou uma leitura mais nova
-  if (falhou) {
-    itensMeses = null;
-    const aviso = `<div class="aviso">Não deu para ler tudo agora, então os totais ficariam errados. Confira a internet e toque em Início de novo.</div>`;
-    ["inPizza","inBarras","inLista","inEvolucao"].forEach(id => $(id).innerHTML = aviso);
+/* ---------- NÚMERO PRINCIPAL ---------- */
+function heroi(){
+  const h = $("heroi"), areas = areasDe(esp), hoje = hojeISO();
+  if (tela1 !== "vInicio") { h.innerHTML = ""; return; }
+  const num = (rot, v) => `<div class="rot">${rot}</div><div class="num">${brl(v)}</div>`;
+  if (esp === "Casa") {
+    const x = livre(esp);
+    if (!x.pronto) {
+      h.innerHTML = num(`Já saiu em ${nomeMes(x.m)}`, x.saiu) + `<div class="rot">Entrou ${brl(x.entrou)}. ${ateQuando(areas)}</div>`
+        + (areas.some(pode) ? `<div class="rot" style="margin-top:8px">Cadastre o salário e as contas fixas para ver quanto ainda dá para gastar.</div><button type="button" id="hFixas">Cadastrar agora</button>` : "");
+      if ($("hFixas")) $("hFixas").onclick = () => abrir("vMais");
+      return;
+    }
+    const tot = Math.max(1, x.saiu + x.vencer + x.guardar + Math.max(0, x.livre)), w = v => `width:${Math.max(0, v) / tot * 100}%`;
+    h.innerHTML = (x.livre >= 0 ? num(`Ainda dá para gastar até ${ultimoDia(x.m)}/${x.m.slice(5)}`, x.livre) : num(`Falta para fechar ${nomeMes(x.m)}`, -x.livre))
+      + `<div class="barra" aria-hidden="true"><i style="${w(x.saiu)};background:rgba(255,255,255,.42)"></i><i style="${w(x.vencer)};background:rgba(255,255,255,.68)"></i>${x.guardar ? `<i style="${w(x.guardar)};background:rgba(255,255,255,.24)"></i>` : ""}<i style="${w(x.livre)};background:#fff"></i></div>
+      <div class="leg"><span>Já saiu ${brl(x.saiu)}</span><span>Vai vencer ${brl(x.vencer)}</span>${x.guardar ? `<span>Guardar ${brl(x.guardar)}</span>` : ""}</div>
+      <div class="rot" style="margin-top:6px">Entrou ${brl(x.entrou)}${x.receber ? ` e ainda entra ${brl(x.receber)}` : ""}. ${ateQuando(areas)}</div>`;
     return;
   }
-  posicoes = novasPos; saldos = novosSaldos; itensMeses = [].concat(...listas); mesesLidos = meses;
-  desenharGraficos();
+  if (esp === "Empresa") {
+    const pos = posicoesDe(AREA_EMPRESA).filter(p => p.valor !== null), s = saldoHoje(AREA_EMPRESA);
+    const tot = pos.reduce((t, p) => t + p.valor, 0) + (s ? s.v : 0);
+    h.innerHTML = pos.length || s ? num("No caixa da empresa", tot) : `<div class="rot">Informe o saldo da empresa em Mais.</div>`;
+    return;
+  }
+  const contas = areas.filter(a => AREAS_CONTA.includes(a)).map(saldoHoje).filter(Boolean);
+  if (!contas.length) { h.innerHTML = `<div class="rot">Saldo da conta ainda não informado.</div>` + (areas.some(a => AREAS_CONTA.includes(a) && pode(a)) ? `<button type="button" id="hSaldo">Informar</button>` : ""); if ($("hSaldo")) $("hSaldo").onclick = () => abrir("vMais"); return; }
+  const v = contas.reduce((t, s) => t + s.v, 0), n = contas.reduce((t, s) => t + s.depois, 0);
+  const fat = [0, 1].map(k => aVencer(areas, somaMes(hoje.slice(0, 7), k)).find(x => x.area && x.data >= hoje)).find(Boolean);
+  h.innerHTML = num("Na conta hoje", v) + `<div class="rot">Saldo conferido em ${diaMes(contas.map(s => s.data).sort()[0])}${n ? `, mais ${n} lançamento${n > 1 ? "s" : ""} depois` : ""}.</div>`
+    + (fat ? `<div class="rot">Fatura de ${diaMes(fat.data)}: ${brl(fat.v)}${fat.obs ? ", " + fat.obs.toLowerCase() : ""}.</div>` : "");
+}
+/* Até que dia há dados: o lançamento mais novo com data até hoje. */
+function ateQuando(areas){
+  const d = itensDe(areas).map(i => i.data).filter(x => x && x <= hojeISO()).sort().pop();
+  return d ? `Dados até ${diaMes(d)}.` : "";
 }
 
-function resumirMeses(visao){
-  const areas = areasDaVisao(visao), itens = itensMeses.filter(i => areas.includes(i.area));
-  resumoMeses = mesesLidos.map(m => {
-    const l = itens.filter(i => (i.data || "").startsWith(m)), r = doResultado(l, visao).filter(contaNoTotal);
-    const soma = f => r.filter(f).reduce((s,i) => s + (i.valorCentavos||0), 0);
-    return {mes: m, qtd: l.length, entrou: soma(ehEntrada), saiu: soma(i => !ehEntrada(i)),
-      semFatura: ["cartao","indiara-cartao"].filter(c => areas.includes(c) && !l.some(i => i.area === c) && l.some(i => grupoDe(i.area) === grupoDe(c)))};
-  });
-  // tira os meses vazios do começo
-  while (resumoMeses.length > 1 && !resumoMeses[0].qtd) resumoMeses.shift();
-  const primeira = itens.map(i => i.data || "").filter(Boolean).sort()[0] || "";
-  resumoMeses.parcialDesde = ehVisaoGeral(visao) && Number(primeira.slice(8)) > 5 ? primeira : "";
+/* ---------- INÍCIO ---------- */
+function inicio(){
+  const areas = areasDe(esp), itens = itensDe(areas), hoje = hojeISO(), m0 = hoje.slice(0, 7); let h = "";
+  if (erroLer) h += `<div class="aviso">Não deu para ler tudo agora, então os totais podem estar errados. Confira a internet e abra o app de novo.</div>`;
+  const pend = itens.filter(i => ehPendente(i) && pode(i.area)).length;
+  if (pend) h += `<button type="button" class="aviso" id="iPend"><span>${pend} ${pend > 1 ? "lançamentos" : "lançamento"} para classificar</span><b>Ver</b></button>`;
+  // Vence em seguida: o que falta deste mês e os próximos 20 dias.
+  const lim = new Date(); lim.setDate(lim.getDate() + 20); const limISO = lim.getFullYear() + "-" + p2(lim.getMonth()+1) + "-" + p2(lim.getDate());
+  const prox = aVencer(areas, m0).concat(limISO.slice(0, 7) > m0 ? aVencer(areas, limISO.slice(0, 7)).filter(x => x.data <= limISO) : []);
+  if (prox.length) h += `<div class="card"><h2>Vence em seguida</h2>${prox.map((x, k) => `<button type="button" class="toque ${k ? "" : "semborda"}" data-prox="${k}"><span><b>${esc(x.nome)}</b><span class="muted">${x.data < hoje ? "Era para " : ""}${diaMes(x.data)}${x.entrada ? ", entrada" : ""}${x.obs ? ". " + esc(x.obs) : ""}</span></span><span class="v ${x.entrada ? "mais" : ""}">${x.entrada ? "+" : ""}${brl(x.v)}</span></button>`).join("")}</div>`;
+  if (esp === "Empresa") h += cartaoEmpresa(itens);
+  else if (areas.some(a => !ehInvest(a))) h += cartaoGastos(itens);
+  const inv = areas.filter(a => AREAS_POSICAO.includes(a)), pos = [].concat(...inv.map(posicoesDe));
+  if (pos.length) h += cartaoSaldos(esp === "Empresa" ? "Onde está o dinheiro" : esp === "Casa" ? "Investimentos da família" : "Investimentos", pos);
+  if (areas.some(a => !ehInvest(a))) h += `<div class="card"><h2>Mês a mês</h2>${barras(itens)}</div>`;
+  if (esp === "Casa") {
+    const c = areas.filter(a => AREAS_CONTA.includes(a)).map(a => [a, saldoHoje(a)]).filter(x => x[1]);
+    if (c.length) h += `<div class="card"><h2>Nas contas hoje</h2>${c.map(([a, s]) => `<div class="linha"><span>${esc(nomeConta(a))}</span><span class="v">${brl(s.v)}</span></div>`).join("")}</div>`;
+  }
+  $("vInicio").innerHTML = h;
+  const v = $("vInicio");
+  if ($("iPend")) $("iPend").onclick = () => { filtro = "pend"; abrir("vMov"); };
+  v.querySelectorAll("[data-prox]").forEach(b => b.onclick = () => folhaVence(prox[b.dataset.prox]));
+  v.querySelectorAll("[data-passo]").forEach(b => b.onclick = () => { mes = somaMes(mes, Number(b.dataset.passo)); desenhar(); });
+  v.querySelectorAll("[data-cat]").forEach(b => b.onclick = () => { filtro = "c:" + b.dataset.cat; abrir("vMov"); });
+  v.querySelectorAll("[data-por]").forEach(b => b.onclick = () => { verPor = b.dataset.por; desenhar(); });
+  v.querySelectorAll(".mes").forEach(g => g.onclick = () => { mes = g.dataset.m; desenhar(); });
 }
 
-/* Redesenha pizza, saldos, evolução e barras para a visão escolhida, sem ler o banco de novo. */
-function desenharGraficos(){
-  const v = $("pArea").value;
-  if (!itensMeses || !v) return;
-  const invest = AREAS_INVESTIMENTO.includes(v), comPosicao = AREAS_POSICAO.includes(v);
-  const lista = listaSaldos(v), edita = areasDaVisao(v).some(a => AREAS_POSICAO.includes(a) && minhasPerms[a] === "editar");
-  $("inTitulo").textContent = invest ? "Investimentos" : v === "mei" ? "Dinheiro da empresa" : AREAS_CONTA.includes(v) ? "Saldo da conta" : "Onde está o dinheiro";
-  show($("cPizza"), lista.length > 0 || edita || comPosicao);
-  show($("inSaldos"), lista.length > 0 || edita);
-  show($("inNovo"), edita);
-  show($("cEvolucao"), comPosicao);
-  show($("cBarras"), !invest);
-  desenharPizza(v, lista); desenharSaldos(v, lista);
-  if (comPosicao) desenharEvolucao(lista);
-  if (!invest) { resumirMeses(v); desenharBarras(v); }
+const passo = () => `<div class="passo"><button type="button" data-passo="-1" aria-label="Mês anterior">‹</button><b>${esc(nomeMes(mes))}</b><button type="button" data-passo="1" aria-label="Próximo mês">›</button></div>`;
+function pizza(fatias){   // [[nome, centavos, cor], ...]
+  const tot = fatias.reduce((s, f) => s + f[1], 0); if (tot <= 0) return "";
+  const C = 100, R = 98, pt = a => (C + R * Math.sin(a)).toFixed(2) + " " + (C - R * Math.cos(a)).toFixed(2); let ang = 0;
+  return `<svg viewBox="0 0 200 200" role="img" aria-label="Pizza. Os valores estão na lista.">` + fatias.map(([n, v, cor]) => {
+    const a0 = ang, a1 = ang = ang + v / tot * 2 * Math.PI, t = `<title>${esc(n)}: ${brl(v)}</title>`;
+    return fatias.length === 1 ? `<circle cx="100" cy="100" r="98" fill="var(${cor})">${t}</circle>`
+      : `<path fill="var(${cor})" d="M100 100L${pt(a0)}A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${pt(a1)}Z">${t}</path>`; }).join("") + `</svg>`;
+}
+function cartaoGastos(itens){
+  const r = resumo(doMes(itens, mes), esp), porDono = verPor === "dono" && esp === "Casa";
+  const lista = Object.entries(porDono ? r.donos : r.cats).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+  const cor = c => porDono ? {"Alex":"--g1","Indiara":"--g2","Pedro":"--g3","Sophia":"--g4","Dinheiro vivo":"--g5","Mesada":"--g6"}[c] || "--g0" : COR_CAT[c] || "--g0";
+  const pos = lista.filter(x => x[1] > 0), ordem = Object.values(COR_CAT), cinza = pos.filter(x => cor(x[0]) === "--g0").reduce((s, x) => s + x[1], 0);
+  const fat = pos.filter(x => cor(x[0]) !== "--g0").sort((a, b) => ordem.indexOf(cor(a[0])) - ordem.indexOf(cor(b[0]))).map(x => [x[0], x[1], cor(x[0])]).concat(cinza ? [["Demais", cinza, "--g0"]] : []);
+  const cart = CARTOES.filter(a => areasDe(esp).includes(a) && itensDe([a]).length && !doMes(itensDe([a]), mes).length && mes <= hojeISO().slice(0, 7));
+  return `<div class="card">${passo()}<h2>Para onde foi</h2>
+    <div class="big">${brl(r.saiu)}</div>
+    ${esp === "Casa" ? `<div class="op" style="margin:10px 0">${[["categoria","Por categoria"],["dono","Por pessoa"]].map(([k, t]) => `<button type="button" data-por="${k}" class="${verPor === k ? "on" : ""}">${t}</button>`).join("")}</div>` : ""}
+    ${lista.length ? `<div class="pizza">${pizza(fat)}<div class="leg">${lista.map(([c, v], k) => `<${porDono ? "div" : "button type=\"button\""} class="toque ${k ? "" : "semborda"}" ${porDono ? "" : `data-cat="${esc(c)}"`}><span><i style="background:var(${cor(c)})"></i>${esc(c === PENDENTE ? "Sem categoria" : c)}</span><span class="v">${brl(v)}</span></${porDono ? "div" : "button"}>`).join("")}</div></div>` : `<div class="muted">Nada lançado neste mês.</div>`}
+    ${cart.length ? `<div class="nota">Sem a fatura de ${esc(nomeMes(mes))} (${esc(cart.map(a => nomeConta(a)).join(", "))}), o gasto real foi maior.</div>` : ""}</div>`;
+}
+function cartaoEmpresa(itens){
+  const r = resumo(doMes(itens, mes), esp), l = (t, v, s) => `<div class="linha"><span>${t}</span><span class="v">${s}${brl(v)}</span></div>`;
+  return `<div class="card">${passo()}${l("Recebeu de clientes", r.entrou, "+")}${l("Gastou", r.saiu, "−")}${l("Retirada para a família", r.retirada, "−")}
+    <div class="linha" style="border-top:1px solid var(--line)"><b>Ficou na empresa</b><span class="v">${brl(r.sobrou)}</span></div></div>`;
+}
+function cartaoSaldos(titulo, pos){
+  const com = pos.filter(p => p.valor !== null), tot = com.reduce((s, p) => s + p.valor, 0);
+  const fat = Object.entries(TIPOS_SALDO).map(([t, [n, cor]]) => [n, com.filter(p => p.tipo === t).reduce((s, p) => s + p.valor, 0), cor]).filter(f => f[1] > 0);
+  const datas = com.map(p => p.data).filter(Boolean).sort(), ev = evolucao(pos);
+  return `<div class="card"><h2>${titulo}</h2><div class="big">${brl(tot)}</div>${datas.length ? `<div class="muted">${datas[0] === datas[datas.length-1] ? "Valores de " + diaMes(datas[0]) : `Valores de ${diaMes(datas[0])} a ${diaMes(datas[datas.length-1])}`}</div>` : ""}
+    ${fat.length > 1 ? `<div class="pizza" style="margin-top:10px">${pizza(fat)}<div class="leg">${fat.map(([n, v, cor]) => `<div class="linha"><span><i class="cor" style="background:var(${cor})"></i>${esc(n)}</span><span class="v">${brl(v)}</span></div>`).join("")}</div></div>` : ""}
+    ${com.length < pos.length ? `<div class="nota">Falta informar: ${esc(pos.filter(p => p.valor === null).map(p => p.nome).join(", "))}.</div>` : ""}
+    ${ev ? `<details><summary>Evolução mês a mês</summary>${ev}</details>` : ""}</div>`;
 }
 
-/* O que tem saldo na visão, numa lista só. valor null = falta informar. */
-function listaSaldos(visao){
-  const l = [];
-  areasDaVisao(visao).forEach(a => {
-    if (AREAS_CONTA.includes(a) && saldos[a])
-      l.push({area:a, id:"", conta:true, nome:"Saldo da conta", tipo:"conta", valor:saldos[a].valorCentavos ?? null, data:saldos[a].data, historico:saldos[a].historico});
-    if (AREAS_POSICAO.includes(a)) Object.entries(posicoes[a] || {}).forEach(([id, p]) =>
-      l.push({area:a, id, nome:p.nome || "Sem nome", inst:p.instituicao, nota:p.nota, tipo: TIPOS_SALDO[p.tipo] ? p.tipo : "outros",
-        valor: typeof p.valorCentavos === "number" ? p.valorCentavos : null, data:p.data, historico:p.historico}));
-  });
-  return l;
-}
-/* Todos os valores já informados de um saldo: [[data, centavos], ...] em ordem. O valor de hoje também é um ponto. */
-function pontosSaldo(p){
-  const h = Object.assign({}, p.historico);
-  if (p.valor !== null && p.data) h[p.data] = p.valor;
-  return Object.entries(h).filter(([, v]) => typeof v === "number").sort((a,b) => a[0].localeCompare(b[0]));
-}
-
-function desenharPizza(visao, todos){
-  const com = todos.filter(p => p.valor !== null), faltam = todos.filter(p => p.valor === null);
-  const total = com.reduce((s,p) => s + p.valor, 0);
-  const notas = [];
-  if (faltam.length) notas.push(`<div class="aviso">Falta informar: ${esc(faltam.map(p => p.nome).join(", "))}. O total ainda não conta com ${faltam.length > 1 ? "eles" : "ele"}.</div>`);
-  if (total <= 0) { $("inPizza").innerHTML = `<div class="muted">Nenhum saldo informado ainda.${$("inNovo").classList.contains("hidden") ? "" : " Adicione o primeiro logo abaixo."}</div>` + notas.join(""); return; }
-  const fatias = Object.keys(TIPOS_SALDO).map(t => ({t, v: com.filter(p => p.tipo === t).reduce((s,p) => s + p.valor, 0)})).filter(f => f.v > 0);
-  const pct = v => { const x = v / total * 100; return x < 0.1 ? "< 0,1%" : x.toLocaleString("pt-BR", {minimumFractionDigits:1, maximumFractionDigits:1}) + "%"; };
-  const C = 105, R = 102, pt = (ang, r) => (C + r * Math.sin(ang)).toFixed(2) + " " + (C - r * Math.cos(ang)).toFixed(2);
-  let ang = 0;
-  const desenho = fatias.map(f => {
-    const a0 = ang, a1 = ang = ang + f.v / total * 2 * Math.PI, meio = (a0 + a1) / 2, [nome, cor] = TIPOS_SALDO[f.t];
-    const forma = fatias.length === 1 ? `<circle cx="${C}" cy="${C}" r="${R}"` : `<path d="M${C} ${C}L${pt(a0,R)}A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${pt(a1,R)}Z"`;
-    const [tx, ty] = pt(meio, fatias.length === 1 ? 0 : R * .66).split(" ");
-    return `${forma} class="fatia" data-t="${f.t}" fill="${cor}"><title>${esc(nome)}: ${brl(f.v)} (${pct(f.v)})</title>${fatias.length === 1 ? "</circle>" : "</path>"}`
-      + (f.v / total >= .08 ? `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="700" fill="#0f1720" pointer-events="none">${Math.round(f.v / total * 100)}%</text>` : "");
-  }).join("");
-  const datas = com.map(p => p.data).filter(Boolean).sort();
-  $("inPizza").innerHTML = `<div class="big" style="color:var(--txt)">${brl(total)}</div>
-    <div class="muted">${datas.length ? (datas[0] === datas[datas.length-1] ? `Saldos de ${dataBR(datas[0])}` : `Saldos informados entre ${dataBR(datas[0])} e ${dataBR(datas[datas.length-1])}`) : ""}</div>
-    ${com.length < 2 ? "" : `<div class="pizza"><svg viewBox="0 0 210 210" role="img" aria-label="Pizza do patrimônio por tipo. Os valores estão na legenda.">${desenho}</svg>
-    <div class="leg">${fatias.map(f => `<button type="button" data-t="${f.t}"><i style="background:${TIPOS_SALDO[f.t][1]}"></i><span class="n">${esc(TIPOS_SALDO[f.t][0])}</span><span class="v">${brl(f.v)}</span><span class="p">${pct(f.v)}</span></button>`).join("")}</div></div>`}` + notas.join("");
-  const marcar = () => $("inPizza").querySelectorAll("[data-t]").forEach(el => {
-    const on = el.dataset.t === fatiaAberta;
-    if (el.tagName === "BUTTON") el.classList.toggle("on", on); else el.classList.toggle("apagada", !!fatiaAberta && !on);
-  });
-  if (!fatias.some(f => f.t === fatiaAberta)) fatiaAberta = "";
-  $("inPizza").querySelectorAll("[data-t]").forEach(el => el.onclick = () => { fatiaAberta = fatiaAberta === el.dataset.t ? "" : el.dataset.t; marcar(); });
-  marcar();
-}
-
-const comSinal = v => (v < 0 ? "−" : "+") + brl(Math.abs(v));
-/* Medidas e linhas de fundo comuns aos gráficos de colunas (max em centavos). */
-function eixos(ms, maxCent){
-  const W = 340, H = 190, esq = 44, topo = 10, pe = 24, alt = H - topo - pe, larg = (W - esq) / ms.length, max = Math.max(1, maxCent / 100);
-  const p10 = Math.pow(10, Math.floor(Math.log10(max / 3))), passo = [1,2,2.5,5,10].map(k => k * p10).find(k => k * 3 >= max) || p10 * 10;
-  const linhas = [0,1,2,3].map(k => k * passo).filter((v, k) => k === 0 || v - passo < max), teto = linhas[linhas.length-1];
+/* ---------- GRÁFICOS DE COLUNAS ---------- */
+function eixos(n, maxCent){
+  const W = 340, H = 180, esq = 46, topo = 10, pe = 26, alt = H - topo - pe, larg = (W - esq) / n, max = Math.max(1, maxCent / 100);
+  const b = Math.pow(10, Math.floor(Math.log10(max / 3))), ps = [1,2,2.5,5,10].map(k => k * b).find(k => k * 3 >= max) || b * 10;
+  const linhas = [0,1,2,3].map(k => k * ps).filter((v, k) => k === 0 || v - ps < max), teto = linhas[linhas.length-1];
   const y = v => topo + alt - v / teto * alt, rot = v => v >= 1000 ? (v / 1000).toLocaleString("pt-BR") + " mil" : v.toLocaleString("pt-BR");
-  const grade = linhas.map(v => `<line x1="${esq}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v ? .7 : 1}" pointer-events="none"/><text x="${esq-6}" y="${y(v)+4}" text-anchor="end">${rot(v)}</text>`).join("");
-  return {W, H, esq, topo, alt, larg, teto, grade};
+  return {W, H, esq, larg, coluna: (x, c, cor, bl) => { if (c <= 0) return ""; const h = c / 100 / teto * alt, r = Math.min(4, h, bl / 2);
+      return `<path fill="var(${cor})" d="M${x} ${topo+alt}V${topo+alt-h+r}q0 ${-r} ${r} ${-r}h${bl-2*r}q${r} 0 ${r} ${r}V${topo+alt}Z"/>`; },
+    grade: linhas.map(v => `<line x1="${esq}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${esq-6}" y="${y(v)+4}" text-anchor="end">${rot(v)}</text>`).join("")};
 }
-function coluna(x, c, cor, bl, topo, alt, teto){
-  if (!c) return "";
-  const h = c / 100 / teto * alt, r = Math.min(4, h, bl / 2);
-  return `<path fill="${cor}" d="M${x} ${topo+alt}V${topo+alt-h+r}q0 ${-r} ${r} ${-r}h${bl-2*r}q${r} 0 ${r} ${r}V${topo+alt}Z"/>`;
+function barras(itens){
+  const m0 = hojeISO().slice(0, 7); let ms = [];
+  for (let k = MESES_BARRAS - 1; k >= 0; k--) { const m = somaMes(m0, -k); ms.push(Object.assign({m}, resumo(doMes(itens, m), esp))); }
+  while (ms.length > 1 && !ms[0].qtd) ms.shift();
+  if (!ms.some(x => x.qtd)) return `<div class="muted">Nada lançado nos últimos meses.</div>`;
+  const {W, H, esq, larg, grade, coluna} = eixos(ms.length, Math.max(...ms.map(x => Math.max(x.entrou, x.saiu)))), bl = Math.min(20, larg * .32), s = ms.find(x => x.m === mes);
+  return `<div class="chave"><span><i class="cor" style="background:var(--g3)"></i>Entrou</span><span><i class="cor" style="background:var(--g2)"></i>Saiu</span></div>
+    <div class="grafico"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Entradas e saídas por mês">${grade}${ms.map((x, k) => { const x0 = esq + k * larg, cx = x0 + larg / 2;
+      return `<g class="mes ${x.m === mes ? "on" : ""}" data-m="${x.m}"><title>${esc(nomeMes(x.m))}: entrou ${brl(x.entrou)}, saiu ${brl(x.saiu)}</title><rect class="fundo" x="${x0+1}" y="2" width="${larg-2}" height="${H-4}" rx="6"/>${coluna(cx - bl - 1, x.entrou, "--g3", bl)}${coluna(cx + 1, x.saiu, "--g2", bl)}<text x="${cx}" y="${H-8}" text-anchor="middle">${esc(nomeMes(x.m, true))}</text></g>`; }).join("")}</svg></div>
+    ${s ? `<div class="linha"><b>${esc(nomeMes(s.m))}</b><span class="v">${s.m === m0 && s.sobrou < 0 ? "Ainda em andamento" : (s.sobrou >= 0 ? "Sobrou " : "Faltou ") + brl(Math.abs(s.sobrou))}</span></div><div class="muted">Entrou ${brl(s.entrou)} e saiu ${brl(s.saiu + s.retirada)}${s.m === m0 ? " até agora" : ""}.${s.extras ? ` Das entradas, ${brl(s.extras)} são extras, como 13º e férias.` : ""}</div>` : ""}`;
 }
-
-function desenharBarras(visao){
-  const ms = resumoMeses;
-  if (!ms.some(m => m.qtd)) { $("inBarras").innerHTML = "Nada lançado nos últimos meses."; return; }
-  const {W, H, esq, topo, alt, larg, teto, grade} = eixos(ms, Math.max(...ms.map(m => Math.max(m.entrou, m.saiu)))), bl = Math.min(20, larg * .32);
-  const barra = (x, c, cor) => coluna(x, c, cor, bl, topo, alt, teto);
-  $("inBarras").innerHTML = `<div class="chave"><span><i style="background:${COR_ENTRADA}"></i>Entrou</span><span><i style="background:${COR_SAIDA}"></i>Saiu</span></div>
-    <div class="grafico"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Entradas e saídas por mês. Os valores estão na tabela abaixo.">
-    ${grade}
-    ${ms.map((m, k) => { const x0 = esq + k * larg, cx = x0 + larg / 2;
-      return `<g class="mes" data-m="${m.mes}"><title>${esc(mesBR(m.mes, true))}: entrou ${brl(m.entrou)}, saiu ${brl(m.saiu)}</title>
-        <rect class="fundo" x="${x0+1}" y="2" width="${larg-2}" height="${H-4}" rx="6"/>${barra(cx - bl - 1, m.entrou, COR_ENTRADA)}${barra(cx + 1, m.saiu, COR_SAIDA)}
-        <text x="${cx}" y="${H-8}" text-anchor="middle">${esc(mesBR(m.mes))}</text></g>`; }).join("")}
-    </svg></div><div class="muted" style="margin-top:4px">Toque num mês para ver os detalhes dele logo abaixo.</div>
-    <details><summary class="abre">Ver em tabela</summary><table class="tabela"><tr><th>Mês</th><th>Entrou</th><th>Saiu</th><th>Sobrou</th></tr>
-    ${ms.map(m => { const r = m.entrou - m.saiu; return `<tr><td>${esc(mesBR(m.mes))}</td><td>${brl(m.entrou)}</td><td>${brl(m.saiu)}</td><td>${r < 0 ? "−" : ""}${brl(Math.abs(r))}</td></tr>`; }).join("")}</table></details>
-    ${ms.some(m => m.semFatura.length) ? `<div class="aviso">Falta a fatura do cartão em ${esc(ms.filter(m => m.semFatura.length).map(m => mesBR(m.mes)).join(", "))}, então o que saiu nesses meses está menor do que o real.</div>` : ""}
-    ${ms.parcialDesde ? `<div class="muted" style="margin-top:6px">Os lançamentos começam em ${dataBR(ms.parcialDesde)}, então ${esc(mesBR(ms.parcialDesde.slice(0,7)))} pode estar incompleto.</div>` : ""}
-    ${ehVisaoGeral(visao) ? `<div class="muted" style="margin-top:6px">${visao === "geral" ? "Sem a MEI e sem mesada. " : ""}Investimentos e saldos ficam de fora.</div>` : ""}`;
-  $("inBarras").querySelectorAll(".mes").forEach(g => g.onclick = () => { $("pMes").value = g.dataset.m; marcarMes(); carregarPainel(); });
-  marcarMes();
+function pontosSaldo(p){
+  const h = Object.assign({}, p.historico); if (p.valor !== null && p.data) h[p.data] = p.valor;
+  return Object.entries(h).filter(x => typeof x[1] === "number").sort((a, b) => a[0].localeCompare(b[0]));
 }
-const marcarMes = () => $("inBarras").querySelectorAll(".mes").forEach(g => g.classList.toggle("on", g.dataset.m === $("pMes").value));
-
-/* Evolução: soma dos saldos no fim de cada mês. Vale o último valor informado até ali;
-   mês sem nenhuma atualização repete o anterior e aparece mais claro. */
-function desenharEvolucao(lista){
-  const series = lista.map(pontosSaldo).filter(x => x.length);
-  if (!series.length) { $("inEvolucao").innerHTML = "Aparece quando houver o primeiro saldo."; return; }
-  const inicio = series.map(x => x[0][0]).sort()[0].slice(0,7), [ano, mes] = hojeISO().split("-").map(Number);
-  let ms = [];
-  for (let k = MESES_EVOLUCAO - 1; k >= 0; k--) {
-    const t = new Date(ano, mes - 1 - k, 1), m = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0");
-    if (m < inicio) continue;
-    let total = 0, novo = false;
-    series.forEach(x => { const ate = x.filter(([d]) => d.slice(0,7) <= m); if (ate.length) total += ate[ate.length-1][1]; if (x.some(([d]) => d.startsWith(m))) novo = true; });
-    ms.push({mes:m, total, novo});
-  }
-  if (ms.length < 2) {
-    $("inEvolucao").innerHTML = ms.length ? `<div class="linha" style="color:var(--txt)"><span>${esc(mesBR(ms[0].mes, true))}</span><b>${brl(ms[0].total)}</b></div>
-      <div class="muted">Este é o primeiro mês. A cada saldo atualizado, o valor antigo fica guardado, e o gráfico aparece a partir do mês que vem.</div>` : "Nenhum saldo nos últimos 12 meses.";
-    return;
-  }
-  const {W, H, esq, topo, alt, larg, teto, grade} = eixos(ms, Math.max(...ms.map(m => m.total))), bl = Math.min(28, larg * .6), pula = ms.length > 7 ? 2 : 1;
-  $("inEvolucao").innerHTML = `<div class="grafico"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Soma dos saldos por mês. Os valores estão na tabela abaixo.">${grade}
-    ${ms.map((m, k) => { const x0 = esq + k * larg, cx = x0 + larg / 2;
-      return `<g class="mes" data-m="${m.mes}"><title>${esc(mesBR(m.mes, true))}: ${brl(m.total)}</title><rect class="fundo" x="${x0+1}" y="2" width="${larg-2}" height="${H-4}" rx="6"/>
-        <g${m.novo ? "" : ' opacity=".45"'}>${coluna(cx - bl/2, m.total, COR_EVOLUCAO, bl, topo, alt, teto)}</g>${(ms.length - 1 - k) % pula ? "" : `<text x="${cx}" y="${H-8}" text-anchor="middle">${esc(mesBR(m.mes))}</text>`}</g>`; }).join("")}
-    </svg></div><div id="evMes" aria-live="polite"></div>
-    ${ms.some(m => !m.novo) ? `<div class="muted" style="margin-top:6px">Mais claro: mês sem saldo atualizado, repete o anterior.</div>` : ""}
-    <details><summary class="abre">Ver em tabela</summary><table class="tabela"><tr><th>Mês</th><th>Total</th><th>Diferença</th></tr>
-    ${ms.map((m, k) => `<tr><td>${esc(mesBR(m.mes))} ${m.mes.slice(2,4)}</td><td>${brl(m.total)}</td><td>${k ? comSinal(m.total - ms[k-1].total) : ""}</td></tr>`).join("")}</table></details>
-    <div class="muted" style="margin-top:6px">A diferença junta rendimento, aportes e resgates.</div>`;
-  if (!ms.some(m => m.mes === mesEvolucao)) mesEvolucao = ms[ms.length-1].mes;
-  const abrirMes = () => {
-    const k = ms.findIndex(m => m.mes === mesEvolucao);
-    $("inEvolucao").querySelectorAll(".mes").forEach(g => g.classList.toggle("on", g.dataset.m === mesEvolucao));
-    $("evMes").innerHTML = `<div class="linha" style="margin-top:6px;color:var(--txt)"><b>${esc(mesBR(ms[k].mes, true))}</b><b>${brl(ms[k].total)}</b></div>`
-      + (k ? `<div class="muted">${comSinal(ms[k].total - ms[k-1].total)} em relação a ${esc(mesBR(ms[k-1].mes))}</div>` : "");
-  };
-  $("inEvolucao").querySelectorAll(".mes").forEach(g => g.onclick = () => { mesEvolucao = g.dataset.m; abrirMes(); });
-  abrirMes();
+/* Soma, em cada mês, o último valor informado até ali. Mês sem atualização fica mais claro. */
+function evolucao(pos){
+  const series = pos.map(pontosSaldo).filter(x => x.length); if (!series.length) return "";
+  const ini = series.map(x => x[0][0]).sort()[0].slice(0, 7), ms = [];
+  for (let k = MESES_EVOLUCAO - 1; k >= 0; k--) { const m = somaMes(hojeISO().slice(0, 7), -k); if (m < ini) continue;
+    let t = 0, novo = false; series.forEach(x => { const ate = x.filter(d => d[0].slice(0, 7) <= m); if (ate.length) t += ate[ate.length-1][1]; if (x.some(d => d[0].startsWith(m))) novo = true; });
+    ms.push({m, t, novo}); }
+  if (ms.length < 2) return `<div class="muted">O gráfico começa no mês que vem. Cada valor atualizado guarda o anterior.</div>`;
+  const {W, H, esq, larg, grade, coluna} = eixos(ms.length, Math.max(...ms.map(x => x.t))), bl = Math.min(28, larg * .6), pula = ms.length > 7 ? 2 : 1, a = ms[ms.length-2];
+  // Um investimento informado agora pela primeira vez não é ganho: a diferença só olha os que já tinham valor.
+  const dif = series.reduce((t, x) => { const ate = x.filter(d => d[0].slice(0, 7) <= a.m); return ate.length ? t + x[x.length-1][1] - ate[ate.length-1][1] : t; }, 0);
+  return `<div class="grafico"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Soma dos saldos por mês">${grade}${ms.map((x, k) => { const cx = esq + k * larg + larg / 2;
+    return `<g><title>${esc(nomeMes(x.m))}: ${brl(x.t)}</title><g${x.novo ? "" : ' opacity=".45"'}>${coluna(cx - bl / 2, x.t, "--g1", bl)}</g>${(ms.length - 1 - k) % pula ? "" : `<text x="${cx}" y="${H-8}" text-anchor="middle">${esc(nomeMes(x.m, true))}</text>`}</g>`; }).join("")}</svg></div>
+    <div class="muted">${dif ? `${dif > 0 ? "Subiu" : "Caiu"} ${brl(Math.abs(dif))} desde ${esc(nomeMes(a.m))}, somando rendimento, aportes e resgates.` : `Sem mudança desde ${esc(nomeMes(a.m))} nos valores já informados.`}</div>`;
 }
 
-function desenharSaldos(visao, l){
-  if (!l.length) { $("inLista").innerHTML = "Nenhum saldo informado ainda."; return; }
-  const areas = [...new Set(l.map(p => p.area))];
-  $("inLista").innerHTML = areas.map(a => {
-    const doA = l.filter(p => p.area === a).sort((x,y) => (y.valor ?? -1) - (x.valor ?? -1)), soma = doA.reduce((s,p) => s + (p.valor || 0), 0);
-    return (areas.length < 2 ? "" : `<div class="linha" style="margin-top:14px;color:var(--txt)"><b>${esc(nomeArea(a))}</b><b>${doA.length > 1 ? brl(soma) : ""}</b></div>`)
-      + doA.map(p => `<div class="pos" data-area="${esc(a)}" data-id="${esc(p.id)}"><div class="item" style="color:var(--txt)"><div class="d"><b>${esc(p.nome)}</b>
-        ${p.inst ? `<span class="tag">${esc(p.inst)}</span>` : ""}${p.conta ? "" : `<span class="tag">${esc(TIPOS_SALDO[p.tipo][0])}</span>`}${p.valor !== null && p.data ? `<span class="tag">em ${esc(dataBR(p.data))}</span>` : ""}${p.nota ? `<div class="muted" style="font-size:13px">${esc(p.nota)}</div>` : ""}</div>
-        <div class="v">${p.valor === null ? `<span class="falta">Falta informar</span>` : brl(p.valor)}</div></div>
-        ${minhasPerms[a] === "editar" ? `<details><summary class="abre">Atualizar</summary>
-          <div class="row"><div><label>Saldo (R$)</label><input type="text" class="sValor" inputmode="decimal" value="${p.valor === null ? "" : (p.valor/100).toFixed(2).replace(".", ",")}"></div>
-          <div><label>Na data</label><input type="date" class="sData" value="${hojeISO()}"></div></div>
-          ${p.conta ? "" : `<label>Observação (opcional)</label><input type="text" class="sNota" maxlength="100" placeholder="Ex.: valor em dólar e a cotação usada">`}
-          <div class="row" style="margin-top:10px"><button type="button" class="sSalvar">Salvar</button>${p.conta ? "" : `<button type="button" class="danger sApagar">Apagar</button>`}</div><div class="sMsg"></div></details>` : ""}</div>`).join("");
-  }).join("");
-  $("inLista").querySelectorAll(".pos").forEach(el => {
-    const {area, id} = el.dataset, q = c => el.querySelector(c), p = l.find(x => x.area === area && x.id === id);
-    if (!q(".sSalvar")) return;
-    q(".sSalvar").onclick = async () => {
-      const v = lerSaldo(q(".sValor").value), data = q(".sData").value;
-      if (v === null || !data) { msg(q(".sMsg"), "Confira o valor e a data.", "err"); return; }
-      q(".sSalvar").disabled = true;
-      try {
-        // O valor antigo fica no histórico, na data dele. Data anterior à atual só completa o histórico.
-        const antigo = p.valor !== null && p.data, passado = antigo && data < p.data;
-        const mud = {["historico/" + data]: v};
-        if (antigo && p.data !== data) mud["historico/" + p.data] = p.valor;
-        if (!passado) Object.assign(mud, {valorCentavos: v, data}, p.conta ? {} : {nota: q(".sNota").value.trim().slice(0,100) || null});
-        if (!p.conta) Object.assign(mud, {autor: eu.uid, atualizadoEm: firebase.database.ServerValue.TIMESTAMP});
-        await base.child(p.conta ? `areas/${area}/saldo` : `areas/${area}/posicoes/${id}`).update(mud);
-        msg($("psMsg"), `${p.nome}: ${brl(v)} em ${dataBR(data)}.${passado ? " Guardado no histórico; o saldo atual continua o mesmo." : ""}`, "ok");
-        carregarInicio();
-      } catch (e) { q(".sSalvar").disabled = false; msg(q(".sMsg"), "Não deu para salvar. Confira a internet e a sua permissão nesta área.", "err"); }
-    };
-    if (q(".sApagar")) q(".sApagar").onclick = async () => {
-      if (!confirm(`Apagar "${p.nome}" e todo o histórico dele? Não dá para desfazer. Se você só resgatou tudo, atualize o saldo para 0, e a evolução continua certa.`)) return;
-      try { await base.child(`areas/${area}/posicoes/${id}`).remove(); carregarInicio(); }
-      catch (e) { msg(q(".sMsg"), "Não deu para apagar.", "err"); }
-    };
-  });
+/* ---------- MOVIMENTOS ---------- */
+let filtro = "";
+$("mBusca").oninput = () => movimentos();
+$("mFiltro").onchange = () => { filtro = $("mFiltro").value; movimentos(); };
+function movimentos(){
+  // Aporte e resgate pessoais não aparecem na Casa: investimento pessoal é só do espaço da pessoa.
+  const pessoalInvest = i => esp === "Casa" && i.area !== AREA_FAMILIA_INVEST && /investimento$/.test(i.categoria || "");
+  const todos = itensDe(areasDe(esp)).filter(i => !pessoalInvest(i)), busca = semAcento($("mBusca").value.trim());
+  const pend = todos.filter(i => ehPendente(i) && pode(i.area));
+  const cats = [...new Set(doMes(todos, mes).map(i => { const f = efeito(i, esp); return f && f.t !== "entrada" ? f.c : catBase(i); }))].sort((a, b) => a.localeCompare(b));
+  if (filtro.startsWith("c:") && !cats.includes(filtro.slice(2))) cats.push(filtro.slice(2));
+  $("mFiltro").innerHTML = `<option value="">Tudo do mês</option><option value="pend">Para classificar (${pend.length}), todos os meses</option>` + cats.map(c => `<option value="c:${esc(c)}">${esc(c === PENDENTE ? "Sem categoria" : c)}</option>`).join("");
+  $("mFiltro").value = filtro;
+  let l = busca ? todos.filter(i => semAcento([i.descricao, i.categoria, nomeConta(i.area), (i.valorCentavos / 100).toFixed(2).replace(".", ",")].join(" ")).includes(busca))
+    : filtro === "pend" ? pend : doMes(todos, mes);
+  if (filtro.startsWith("c:")) l = l.filter(i => { const f = efeito(i, esp); return (f && f.t !== "entrada" ? f.c : catBase(i)) === filtro.slice(2); });
+  l.sort((a, b) => (b.data || "").localeCompare(a.data || "") || (b.criadoEm || 0) - (a.criadoEm || 0));
+  let dia = "";
+  $("mLista").innerHTML = l.length ? l.slice(0, 400).map(i => {
+    const f = efeito(i, esp), entra = noSaldo(i) > 0, cab = i.data !== dia ? `<div class="dia">${dataBR(i.data)}</div>` : ""; dia = i.data;
+    const nota = empresaForaDoLugar(i) ? "da empresa, não soma aqui" : !f ? "entre contas, não soma" : ehEstorno(i) ? "devolvido" : "";
+    return cab + `<button type="button" class="toque" data-area="${esc(i.area)}" data-id="${esc(i.id)}"><span><b>${esc(limpa(i.descricao) || catBase(i))}</b><span class="muted">${esc([catBase(i) === PENDENTE ? "Sem categoria" : ehEstorno(i) && ENTRADAS.includes(catBase(i)) ? "Estornos e descontos" : catBase(i), nomeConta(i.area), detalhe(i.descricao), nota].filter(Boolean).join(" · "))}</span></span><span class="v ${entra ? "mais" : ""}">${entra ? "+" : ""}${brl(i.valorCentavos || 0)}</span></button>`; }).join("")
+    + (l.length > 400 ? `<div class="nota">Mostrando os 400 mais novos.</div>` : "") : `<div class="muted" style="padding:14px 0">${filtro === "pend" ? "Nada para classificar." : "Nada por aqui."}</div>`;
+  $("mLista").querySelectorAll(".toque").forEach(b => b.onclick = () => folhaEditar(b.dataset.area, b.dataset.id));
 }
 
-/* Como lerValor, mas aceita zero e entende "30.000" como trinta mil. null = não é um valor. */
-function lerSaldo(txt){
-  let t = String(txt).trim().replace(/\s|R\$/g, "");
-  if (!t) return null;
+/* ---------- FOLHA (janela de baixo) ---------- */
+let voltarFoco = null;
+function abrirFolha(titulo, html){
+  voltarFoco = document.activeElement;
+  $("folhaCorpo").innerHTML = `<div class="cabf"><h2>${esc(titulo)}</h2><button type="button" class="small" id="fFechar">Fechar</button></div>${html}<div id="fMsg"></div>`;
+  show($("folha"), true); document.body.style.overflow = "hidden"; $("folhaCorpo").scrollTop = 0; $("fFechar").onclick = fecharFolha; $("fFechar").focus();
+}
+function fecharFolha(){ show($("folha"), false); $("folhaCorpo").innerHTML = ""; document.body.style.overflow = ""; if (voltarFoco && voltarFoco.isConnected) voltarFoco.focus(); }
+$("folha").onclick = e => { if (e.target === $("folha") && !$("folhaCorpo").querySelector("input")) fecharFolha(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") fecharFolha(); });
+const naoSalvou = "Não deu para salvar. Confira a internet e se você pode editar esta conta.";
+
+/* Valor em reais -> centavos. Aceita "1.234,56", "1234.56", "30.000" (trinta mil) e "45". null = não é valor. */
+function lerValor(txt, aceitaZero){
+  let t = String(txt).trim().replace(/\s|R\$/g, ""); if (!t) return null;
+  const neg = /^[-−]/.test(t); if (neg) t = t.slice(1);
   if (t.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
-  const n = Number(t);
-  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
+  const n = Number(t); if (!Number.isFinite(n) || n < 0 || (!aceitaZero && (n === 0 || neg))) return null;
+  return Math.round(n * 100) * (neg ? -1 : 1);
 }
-
-$("fPos").onsubmit = async ev => {
-  ev.preventDefault();
-  const nome = $("psNome").value.trim().slice(0,60), txt = $("psValor").value.trim(), v = lerSaldo(txt), area = $("psArea").value;
-  if (!nome || !area) { msg($("psMsg"), "Preencha o nome e de quem é.", "err"); return; }
-  if (txt && v === null) { msg($("psMsg"), "Confira o valor.", "err"); return; }
-  const nova = {nome, tipo: $("psTipo").value, instituicao: $("psInst").value.trim().slice(0,40), data: $("psData").value || hojeISO(),
-    autor: eu.uid, atualizadoEm: firebase.database.ServerValue.TIMESTAMP};
-  if (v !== null) { nova.valorCentavos = v; nova.historico = {[nova.data]: v}; }
-  if ($("psNota").value.trim()) nova.nota = $("psNota").value.trim().slice(0,100);
-  try {
-    await base.child(`areas/${area}/posicoes`).push(nova);
-    msg($("psMsg"), `${nome} foi adicionado${v === null ? ", sem valor por enquanto" : ": " + brl(v)}.`, "ok");
-    $("psNome").value = $("psInst").value = $("psValor").value = $("psNota").value = ""; $("inNovo").open = false;
-    carregarInicio();
-  } catch (e) { msg($("psMsg"), "Não deu para salvar. Confira a internet e a sua permissão nesta área.", "err"); }
-};
-
-/* ---------- PAINEL DO MÊS ---------- */
-$("pMes").onchange = () => { marcarMes(); carregarPainel(); };
-$("pArea").onchange = () => {
-  const v = $("pArea").value;
-  $("inSaldos").open = AREAS_POSICAO.includes(v);   // na área de investimento a lista já vem aberta
-  if ([...$("psArea").options].some(o => o.value === v)) $("psArea").value = v;
-  msg($("psMsg"), "");
-  carregarPainel(); desenharGraficos();
-};
-
-/* Saldo real da conta: areas/{area}/saldo = {valorCentavos, data, historico}
-   (informado por alguém, a partir do extrato; não é calculado pelos lançamentos). */
-let saldos = {};
-let ouvintesGeral = [];
-let ultimos = {itens: [], area: ""};
-$("pFiltro").onchange = () => desenharLista(ultimos.itens, ultimos.area);
-
-function carregarPainel(){
-  if (ouvinte) { ouvinte.off(); ouvinte = null; }
-  ouvintesGeral.forEach(o => o.off()); ouvintesGeral = [];
-  const area = $("pArea").value, mes = $("pMes").value;
-  $("pFiltro").value = "";
-  if (!area || !mes) { desenharPainel([], area); return; }
-  const visao = ehVisaoGeral(area);
-  const areasLer = !visao ? [area]
-    : areasLancamento().filter(a => escopoVisao(area).includes(a));
-  if (visao) {
-    const porArea = {};
-    const redesenharGeral = () => {
-      const todos = [].concat(...Object.values(porArea));
-      todos.sort((a,b) => (b.data||"").localeCompare(a.data||"") || (b.criadoEm||0)-(a.criadoEm||0));
-      desenharPainel(todos, area);
-    };
-    if (!areasLer.length) { desenharPainel([], area); return; }
-    areasLer.forEach(a => {
-      const q = base.child("areas/" + a + "/lancamentos").orderByChild("data").startAt(mes + "-01").endAt(mes + "-31");
-      ouvintesGeral.push(q);
-      q.on("value", snap => {
-        porArea[a] = [];
-        snap.forEach(c => { porArea[a].push(Object.assign({id:c.key, area:a}, c.val())); });
-        redesenharGeral();
-      }, () => { porArea[a] = []; redesenharGeral(); });
-    });
-    return;
-  }
-  ouvinte = base.child("areas/" + area + "/lancamentos")
-    .orderByChild("data").startAt(mes + "-01").endAt(mes + "-31");
-  ouvinte.on("value",
-    snap => {
-      const itens = [];
-      snap.forEach(c => { itens.push(Object.assign({id:c.key, area}, c.val())); });
-      itens.sort((a,b) => (b.data||"").localeCompare(a.data||"") || (b.criadoEm||0)-(a.criadoEm||0));
-      desenharPainel(itens, area);
-    },
-    err => { $("pLista").innerHTML = `<div class="msg err">Sem permissão para ler esta área.</div>`; });
+const emReais = c => (c / 100).toFixed(2).replace(".", ",");
+const op = (l, sel) => l.map(c => `<option value="${esc(c)}" ${c === sel ? "selected" : ""}>${esc(c === PENDENTE ? "Sem categoria" : c)}</option>`).join("");
+function opcoesCategoria(area, sel){
+  if (area === AREA_EMPRESA) return `<optgroup label="Empresa">${op(DA_EMPRESA.concat([RETIRADA]), sel)}</optgroup><optgroup label="Outras">${op([PENDENTE, "Rendimentos", ...Object.keys(TRANSFERENCIAS).slice(0, 2)], sel)}</optgroup>`;
+  return `<optgroup label="Gastos">${op(GASTOS, sel)}</optgroup>` + (ehCartao(area) ? "" : `<optgroup label="Entradas">${op(ENTRADAS, sel)}</optgroup><optgroup label="Só mudou de lugar">${op(Object.keys(TRANSFERENCIAS).filter(c => c !== "Transferência entre contas" || c === sel), sel)}</optgroup>`)
+    + (sel && !conhecida(sel) || DA_EMPRESA.includes(sel) ? `<optgroup label="Atual">${op([sel], sel)}</optgroup>` : "");
 }
+const parDe = (area, id) => minhasAreas().find(a => a !== area && ((dados[a] || {}).lancamentos || {})[id]);
 
-/* O que entra no resultado (entradas − saídas) e nas categorias de uma visão.
-   Numa visão geral: sem investimentos (aparecem à parte), sem a MEI (só na visão dela) e,
-   no Geral da casa, sem a mesada (só passa de uma conta da família para outra). */
-function doResultado(itens, area){
-  if (!ehVisaoGeral(area)) return itens;
-  return itens.filter(i => !ehInvest(i) && !AREAS_A_PARTE.includes(i.area)
-    && !(area === "geral" && CATEGORIAS_MESADA.includes(i.categoria)));
-}
-
-function desenharPainel(itens, area){
-  const doRes = doResultado(itens, area);
-  const somam = doRes.filter(contaNoTotal);
-  const entradas = somam.filter(ehEntrada).reduce((s,i) => s + (i.valorCentavos||0), 0);
-  const saidas = somam.filter(i => !ehEntrada(i)).reduce((s,i) => s + (i.valorCentavos||0), 0);
-  ultimos = {itens, area};
-  const geral = ehVisaoGeral(area);
-  const qtd = itens.length ? `${itens.length} lançamento${itens.length>1?"s":""} em ${geral ? nomeVisao(area) : nomeArea(area)}` : "Nenhum lançamento";
-  $("pTitulo").textContent = geral ? nomeVisao(area) + ": resultado do mês (entradas − saídas)"
-    : entradas > 0 ? "Saldo do mês (entradas − saídas)" : "Total do mês";
-  desenharResumoGeral(itens, area);
-  if (entradas > 0 || geral) {
-    $("pTotal").textContent = (entradas >= saidas ? "" : "−") + brl(Math.abs(entradas - saidas));
-    $("pQtd").textContent = `Entradas ${brl(entradas)} · Saídas ${brl(saidas)} · ${qtd}`;
-  } else {
-    $("pTotal").textContent = brl(saidas);
-    $("pQtd").textContent = qtd;
-  }
-
-  const porCat = {};
-  doRes.forEach(i => porCat[i.categoria||"Outros"] = (porCat[i.categoria||"Outros"]||0) + (i.valorCentavos||0));
-  const transf = c => CATEGORIAS_TRANSFERENCIA.includes(c) && !(!geral && AREAS_INVESTIMENTO.includes(area));
-  const cats = Object.entries(porCat).sort((a,b) => (transf(a[0]) - transf(b[0]))
-    || (CATEGORIAS_ENTRADA.includes(b[0]) - CATEGORIAS_ENTRADA.includes(a[0])) || b[1]-a[1]);
-  const maior = cats.length ? cats[0][1] : 1;
-  const abertas = new Set([...$("pCats").querySelectorAll("details[open]")].map(d => d.dataset.cat));
-  $("pCats").innerHTML = cats.length ? cats.map(([c,v]) => {
-    const doCat = doRes.filter(i => (i.categoria||"Outros") === c);
-    return `<details class="cat" data-cat="${esc(c)}" ${abertas.has(c) ? "open" : ""}><summary>
-    <div class="top"><span>${esc(c)} <span class="muted">(${doCat.length})${transf(c) ? " · não soma" : ""}</span></span><span>${CATEGORIAS_ENTRADA.includes(c) ? "+" : ""}${brl(v)}</span></div>
-    <div class="bar"><i style="width:${Math.max(3, Math.round(v/maior*100))}%${entradas > 0 && !CATEGORIAS_ENTRADA.includes(c) ? ";background:var(--warn)" : ""}"></i></div></summary>
-    <div class="detalhe">${doCat.map(i => `<div class="item"><div class="d"><b>${esc(i.descricao || i.categoria)}</b>
-      <span class="tag">${esc(i.data ? i.data.split("-").reverse().join("/") : "")}</span>${geral ? `<span class="tag">${esc(nomeArea(i.area))}</span>` : ""}</div>
-      <div class="v">${brl(i.valorCentavos||0)}</div></div>`).join("")}</div></details>`;
-  }).join("")
-    : "Nada lançado neste mês.";
-
-  const atual = $("pFiltro").value;
-  const catsLista = [...new Set(itens.map(i => i.categoria || "Outros"))];
-  $("pFiltro").innerHTML = `<option value="">Todas as categorias</option>`
-    + catsLista.map(c => `<option ${c===atual?"selected":""}>${esc(c)}</option>`).join("");
-  desenharLista(itens, area);
-}
-
-function desenharResumoGeral(todosItens, area){
-  const geral = ehVisaoGeral(area), casa = area === "geral";
-  const res = doResultado(todosItens, area).filter(contaNoTotal);
-  const soma = (lista, f) => lista.filter(f).reduce((s,i) => s + (i.valorCentavos||0), 0);
-  const sep = `style="margin-top:8px;border-top:1px solid var(--line);padding-top:10px"`;
-  let html = "";
-  if (geral) {
-    html += `<div style="margin-top:12px"><div class="linha"><span>Entradas</span><span style="color:var(--acc)">+${brl(soma(res, ehEntrada))}</span></div>`;
-    if (casa) {
-      // Por pessoa (e Família): entradas e saídas de cada uma.
-      PESSOAS.concat(["Família"]).forEach(g => {
-        const doG = res.filter(i => grupoDe(i.area) === g);
-        if (!doG.length) return;
-        const e = soma(doG, ehEntrada), sd = soma(doG, i => !ehEntrada(i));
-        html += `<div class="linha"><span>${esc(g)}</span><span>${e ? `<span style="color:var(--acc)">+${brl(e)}</span> · ` : ""}−${brl(sd)}</span></div>`;
-      });
-    } else {
-      const areasSaida = [...new Set(res.filter(i => !ehEntrada(i)).map(i => i.area))];
-      areasSaida.forEach(a => html += `<div class="linha"><span>${/cartao/.test(a) ? esc(nomeArea(a)) + " (pela fatura do mês)" : "Saídas · " + esc(nomeArea(a))}</span>`
-        + `<span>−${brl(soma(res, i => i.area === a && !ehEntrada(i)))}</span></div>`);
-    }
-    const extras = soma(res, i => CATEGORIAS_EXTRA.includes(i.categoria));
-    if (extras > 0) {
-      const sem = soma(res, i => ehEntrada(i) && !CATEGORIAS_EXTRA.includes(i.categoria)) - soma(res, i => !ehEntrada(i));
-      html += `<div class="linha" ${sep}><span>Entradas extras do mês (13º, férias, estornos…)</span><span style="color:var(--acc)">+${brl(extras)}</span></div>`
-        + `<div class="linha"><span>Resultado sem as entradas extras</span><b>${sem < 0 ? "−" : ""}${brl(Math.abs(sem))}</b></div>`;
-    }
-    html += `</div>`;
-
-    // Investimentos, fora do resultado.
-    const inv = todosItens.filter(ehInvest);
-    if (inv.length) {
-      const resg = i => i.categoria === "Resgate de investimento";
-      const rend = soma(inv, ehEntrada), saiu = soma(inv, resg), aplic = soma(inv, i => !ehEntrada(i) && !resg(i));
-      html += `<div ${sep}><div class="linha"><b>Investimentos no mês</b><span class="muted">fora do resultado</span></div>`
-        + (aplic ? `<div class="linha"><span>Aplicado</span><span>${brl(aplic)}</span></div>` : "")
-        + (saiu ? `<div class="linha"><span>Resgatado</span><span>${brl(saiu)}</span></div>` : "")
-        + (rend ? `<div class="linha"><span>Rendeu</span><span style="color:var(--acc)">+${brl(rend)}</span></div>` : "")
-        + [...new Set(inv.map(i => i.area))].map(a => `<div class="muted">${esc(nomeArea(a))}: ${inv.filter(i => i.area === a).length} lançamento(s)</div>`).join("")
-        + `</div>`;
-    }
-
-    const notas = [];
-    const cartoes = todosItens.filter(i => /cartao/.test(i.area));
-    if (cartoes.length) notas.push(`Os gastos do cartão contam pela fatura. O débito da fatura na conta não é lançado, ou fica em "Pagamento de fatura", que não soma.`);
-    if (casa && todosItens.some(i => CATEGORIAS_MESADA.includes(i.categoria)))
-      notas.push("A mesada não entra no Geral da casa, porque só passa de uma conta da família para outra.");
-    if (todosItens.some(i => !ehInvest(i) && /investimento/.test(i.categoria || "")))
-      notas.push("Aportes e resgates lançados nas contas não entram no resultado: o dinheiro só mudou de lugar.");
-    html += notas.map(n => `<div class="muted" style="margin-top:6px">${esc(n)}</div>`).join("");
-    ["cartao","indiara-cartao"].filter(c => escopoVisao(area).includes(c) && minhasPerms[c]).forEach(c => {
-      if (todosItens.length && !todosItens.some(i => i.area === c) && todosItens.some(i => grupoDe(i.area) === grupoDe(c)))
-        html += `<div class="aviso">A fatura de ${esc(nomeArea(c))} deste mês ainda não foi lançada, então o resultado está sem esses gastos.</div>`;
-    });
-
-  }
-  $("pGeral").innerHTML = html;
-}
-
-function desenharLista(todos, area){
-  const filtro = $("pFiltro").value;
-  const itens = filtro ? todos.filter(i => (i.categoria||"Outros") === filtro) : todos;
-  const geral = ehVisaoGeral(area);
-  $("pLista").innerHTML = itens.length ? itens.map(i => `
-    <div class="item">
-      <div class="d"><b>${esc(i.descricao || i.categoria)}</b>
-        <span class="tag">${esc(i.data ? i.data.split("-").reverse().join("/") : "")}</span><span class="tag">${esc(i.categoria)}</span>${geral ? `<span class="tag">${esc(nomeArea(i.area))}</span>` : ""}</div>
-      <div class="v"${ehEntrada(i) ? ' style="color:var(--acc)"' : ""}>${ehEntrada(i) ? "+" : ""}${brl(i.valorCentavos||0)}</div>
-      ${minhasPerms[i.area] === "editar" && ehManual(i) ? `<button class="small danger" data-del="${esc(i.id)}" data-area="${esc(i.area)}">Apagar</button>` : ""}
-    </div>`).join("") : "Nada lançado neste mês.";
-  $("pLista").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
-    const it = ultimos.itens.find(x => x.id === b.dataset.del && x.area === b.dataset.area) || {};
-    if (!confirm(`Apagar "${it.descricao || it.categoria || "lançamento"}" de ${brl(it.valorCentavos||0)}? Não dá para desfazer.`)) return;
-    try { await base.child(`areas/${b.dataset.area}/lancamentos/${b.dataset.del}`).remove(); carregarInicio(); }
-    catch (e) { alert("Não deu para apagar: sem permissão."); }
-  });
-}
-
-/* ---------- LANÇAR GASTO ---------- */
-function lerValor(txt){
-  // aceita "1.234,56", "1234,56", "1234.56", "45"
-  let t = String(txt).trim().replace(/\s|R\$/g, "");
-  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
-  const n = Number(t);
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
-}
-
-$("fLanc").onsubmit = async ev => {
-  ev.preventDefault();
-  const centavos = lerValor($("lValor").value);
-  const area = $("lArea").value;
-  if (!centavos) { msg($("lMsg"), "Confira o valor.", "err"); return; }
-  if (!area) { msg($("lMsg"), "Escolha uma área.", "err"); return; }
-  const novo = {
-    data: $("lData").value,
-    valorCentavos: centavos,
-    categoria: $("lCat").value,
-    descricao: $("lDesc").value.trim().slice(0,120),
-    autor: eu.uid,
-    criadoEm: firebase.database.ServerValue.TIMESTAMP
+/* ---------- CORRIGIR UM LANÇAMENTO ---------- */
+function folhaEditar(area, id){
+  const i = Object.assign({id, area}, ((dados[area] || {}).lancamentos || {})[id]);
+  const manual = id.startsWith("-"), outro = COM_PAR.includes(catBase(i)) ? parDe(area, id) : null, ed = pode(area) && (!outro || pode(outro));
+  const est = ehEstorno(i), cb = est && ENTRADAS.includes(catBase(i)) ? PENDENTE : catBase(i);
+  const cab = `<div class="big">${brl(i.valorCentavos)}</div><div class="muted">${dataBR(i.data)} · ${esc(nomeConta(area))}${outro ? ` e ${esc(nomeConta(outro))}` : ""}</div>`;
+  if (!ed) { abrirFolha(limpa(i.descricao) || cb, cab + `<div class="linha"><span>Categoria</span><span>${esc(i.categoria)}</span></div>`); return; }
+  abrirFolha("Corrigir", cab
+    + (empresaForaDoLugar(i) ? `<div class="aviso" style="margin-top:12px">Isto é da empresa, mas está numa conta pessoal. Se o dinheiro ficou com você, escolha "Retirada recebida".</div>` : "")
+    + (outro ? `<div class="nota">Este registro liga as duas contas. Se estiver errado, apague e lance de novo.</div>` : `<label for="eCat">Categoria</label><select id="eCat">${opcoesCategoria(area, cb)}</select>
+      <label class="marca"><input type="checkbox" id="eEst" ${est ? "checked" : ""}> Dinheiro devolvido: diminui o gasto desta categoria</label>`)
+    + `<label for="eDesc">O que foi</label><input type="text" id="eDesc" maxlength="120" value="${esc(i.descricao || "")}">`
+    + (manual && !outro ? `<div class="row"><div><label for="eValor">Valor (R$)</label><input type="text" id="eValor" inputmode="decimal" value="${emReais(i.valorCentavos)}"></div><div><label for="eData">Data</label><input type="date" id="eData" value="${esc(i.data)}"></div></div>` : "")
+    + `<div class="row" style="margin-top:16px"><button type="button" id="eOk">Salvar</button>${manual ? `<button type="button" class="danger" id="eDel">Apagar</button>` : ""}</div>`
+    + (manual ? "" : `<div class="nota">Veio do extrato ou da fatura, então valor e data não mudam aqui.</div>`));
+  $("eOk").onclick = async () => {
+    const mud = {descricao: $("eDesc").value.trim().slice(0, 120)};
+    if (!outro) { const c = $("eCat").value; mud.categoria = $("eEst").checked && GASTOS.concat(DA_EMPRESA).includes(c) ? ESTORNO + c : c; }
+    if ($("eValor")) { const v = lerValor($("eValor").value); if (!v || !$("eData").value) { msg($("fMsg"), "Confira o valor e a data.", "err"); return; } mud.valorCentavos = v; mud.data = $("eData").value; }
+    const tudo = {}; [area].concat(outro || []).forEach(a => Object.entries(mud).forEach(([k, v]) => tudo[`areas/${a}/lancamentos/${id}/${k}`] = v));
+    $("eOk").disabled = true;
+    try { await base.update(tudo); fecharFolha(); } catch (e) { $("eOk").disabled = false; msg($("fMsg"), naoSalvou, "err"); }
   };
-  $("btnSalvar").disabled = true;
-  try {
-    await base.child("areas/" + area + "/lancamentos").push(novo);
-    msg($("lMsg"), `Salvo: ${brl(centavos)} em ${nomeArea(area)}.`, "ok");
-    $("lValor").value = ""; $("lDesc").value = "";
-    if (novo.categoria === CATEGORIA_PENDENTE) carregarPendentes();
-  } catch (e) {
-    msg($("lMsg"), "Não deu para salvar: sem permissão para editar esta área.", "err");
-  } finally { $("btnSalvar").disabled = false; }
-};
-
-/* ---------- PENDENTES (classificar depois) ----------
-   Tudo o que está na categoria Outros, nas áreas em que a pessoa pode editar,
-   de todos os meses. Ao salvar, só a categoria (e a descrição, se mudou) é gravada. */
-let pendentes = [];
-$("pdArea").onchange = () => desenharPendentes();
-
-async function carregarPendentes(){
-  const areas = areasLancamento().filter(a => minhasPerms[a] === "editar");
-  if (!areas.length) { pendentes = []; desenharPendentes(); return; }
-  const lidos = await Promise.all(areas.map(a => base.child("areas/" + a + "/lancamentos").get()
-    .then(sn => { const l = []; sn.forEach(c => { l.push(Object.assign({id:c.key, area:a}, c.val())); }); return l; })
-    .catch(() => [])));
-  pendentes = [].concat(...lidos).filter(i => !i.categoria || i.categoria === CATEGORIA_PENDENTE
-      || (!CATEGORIAS.includes(i.categoria) && !CATEGORIAS_ENTRADA.includes(i.categoria) && !CATEGORIAS_TRANSFERENCIA.includes(i.categoria)));
-  pendentes.sort((a,b) => (b.data||"").localeCompare(a.data||"") || (b.criadoEm||0)-(a.criadoEm||0));
-  desenharPendentes();
+  if ($("eDel")) $("eDel").onclick = async () => {
+    if (!confirm(`Apagar "${limpa(i.descricao) || cb}" de ${brl(i.valorCentavos)}${outro ? " das duas contas" : ""}? Não dá para desfazer.`)) return;
+    const tudo = {}; [area].concat(outro || []).forEach(a => tudo[`areas/${a}/lancamentos/${id}`] = null);
+    try { await base.update(tudo); fecharFolha(); } catch (e) { msg($("fMsg"), "Não deu para apagar.", "err"); }
+  };
 }
 
-function desenharPendentes(){
-  const n = pendentes.length;
-  $("pdBadge").textContent = n > 99 ? "99+" : String(n);
-  show($("pdBadge"), n > 0);
-  const filtro = $("pdArea").value;
-  const itens = filtro ? pendentes.filter(i => i.area === filtro) : pendentes;
-  if (!itens.length) { $("pdLista").innerHTML = "Nada para classificar. Tudo em ordem."; return; }
-  const opcoes = `<option value="">Escolha a categoria</option>`
-    + `<optgroup label="Gastos">${CATEGORIAS.filter(c => c !== CATEGORIA_PENDENTE).map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`
-    + `<optgroup label="Entradas">${CATEGORIAS_ENTRADA.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`
-    + `<optgroup label="Transferências (não somam)">${CATEGORIAS_TRANSFERENCIA.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup>`;
-  $("pdLista").innerHTML = `<div class="muted" style="margin-bottom:6px">${itens.length} para classificar</div>`
-    + itens.map(i => `<div class="pend" data-id="${esc(i.id)}" data-area="${esc(i.area)}">
-      <div class="item"><div class="d"><b>${esc(i.descricao || "Sem descrição")}</b>
-        <span class="tag">${esc(i.data ? i.data.split("-").reverse().join("/") : "")}</span><span class="tag">${esc(nomeArea(i.area))}</span></div>
-        <div class="v">${brl(i.valorCentavos||0)}</div></div>
-      <div class="row"><select class="pdCat">${opcoes}</select><button class="small pdOk">Salvar</button></div>
-      <input type="text" class="pdDesc" maxlength="120" value="${esc(i.descricao || "")}" placeholder="O que foi? (opcional)">
-    </div>`).join("");
-  $("pdLista").querySelectorAll(".pend").forEach(el => {
-    el.querySelector(".pdOk").onclick = async () => {
-      const i = pendentes.find(x => x.id === el.dataset.id && x.area === el.dataset.area);
-      const cat = el.querySelector(".pdCat").value;
-      if (!i) return;
-      if (!cat) { el.querySelector(".pdCat").focus(); return; }
-      const mud = {categoria: cat};
-      const desc = el.querySelector(".pdDesc").value.trim().slice(0,120);
-      if (desc && desc !== (i.descricao || "")) mud.descricao = desc;
-      el.querySelector(".pdOk").disabled = true;
-      try {
-        await base.child(`areas/${i.area}/lancamentos/${i.id}`).update(mud);
-        pendentes = pendentes.filter(x => x !== i);
-        desenharPendentes();
-      } catch (e) {
-        el.querySelector(".pdOk").disabled = false;
-        alert("Não deu para salvar: sem permissão para editar esta área.");
-      }
-    };
+/* ---------- LANÇAR ---------- */
+$("btnMais").onclick = () => folhaLancar();
+const contasLancar = transf => { const l = minhasAreas().filter(a => pode(a) && (transf ? !ehCartao(a) : !ehInvest(a))); return l.filter(a => esp === "Empresa" ? a === AREA_EMPRESA : a !== AREA_EMPRESA && (esp === "Casa" || grupoDe(a) === esp || a === "casa")); };
+function usadas(entrada){   // categorias mais usadas no espaço, nos últimos 4 meses
+  const desde = somaMes(hojeISO().slice(0, 7), -3), n = {}, lista = esp === "Empresa" ? (entrada ? ["Receita da MEI"] : ["Despesas da MEI","Imposto da MEI"]) : entrada ? ENTRADAS.filter(c => c !== "Mesada recebida" && c !== "Retirada recebida") : GASTOS.filter(c => c !== PENDENTE && c !== "Contas da casa");
+  itensDe(areasDe(esp)).forEach(i => { if ((i.data || "").slice(0, 7) >= desde && lista.includes(i.categoria)) n[i.categoria] = (n[i.categoria] || 0) + 1; });
+  return lista.slice().sort((a, b) => (n[b] || 0) - (n[a] || 0) || lista.indexOf(a) - lista.indexOf(b));
+}
+/* Compra no cartão entra no mês da fatura: vencimento igual ao da última fatura lançada. */
+function vencimentoCartao(area, dia){
+  const ult = itensDe([area]).map(i => i.data).filter(Boolean).sort().pop(), v = ult ? Number(ult.slice(8)) : 20, m = dia.slice(0, 7);
+  const alvo = Number(dia.slice(8)) >= v - DIAS_FECHA_ANTES ? somaMes(m, 1) : m;
+  return alvo + "-" + p2(Math.min(v, ultimoDia(alvo)));
+}
+function folhaLancar(pre = {}){
+  const contas = contasLancar(); if (!contas.length && !contasLancar(true).length) { abrirFolha("Lançar", `<div class="muted">Você ainda não pode lançar neste espaço.</div>`); return; }
+  let tipo = pre.tipo || "gasto", cat = pre.categoria || "", aberta = false;
+  const conta0 = contas.includes(pre.area) ? pre.area : contas.includes(lembra("conta." + esp)) ? lembra("conta." + esp) : contas[0];
+  abrirFolha("Lançar", `<div class="op" id="lTipos">${[["gasto","Gasto"],["entrada","Entrada"],["transf","Transferência"]].map(([k, t]) => `<button type="button" data-t="${k}">${t}</button>`).join("")}</div>
+    <label for="lValor">Valor (R$)</label><input type="text" id="lValor" inputmode="decimal" placeholder="0,00" value="${pre.valor ? emReais(pre.valor) : ""}">
+    <div id="lCatBloco"><label>O que foi?</label><div class="op" id="lCats"></div></div>
+    <div id="lContaBloco" class="row"><div><label for="lConta" id="lContaRot">Conta</label><select id="lConta"></select></div>
+      <div><label for="lData">Data</label><input type="date" id="lData" value="${pre.data || hojeISO()}"></div></div>
+    <div id="lParaBloco" class="hidden"><label for="lPara">Para</label><select id="lPara"></select><div class="nota" id="lParaNota"></div></div>
+    <div class="nota" id="lFatura"></div>
+    <label for="lDesc">Descrição (opcional)</label><input type="text" id="lDesc" maxlength="90" placeholder="Ex.: feira de sábado" value="${esc(pre.nome || "")}">
+    <label class="marca" id="lEstBloco"><input type="checkbox" id="lEst"> Dinheiro devolvido: diminui o gasto</label>
+    <button type="button" class="full" id="lOk">Salvar</button>`);
+  const f = $("folhaCorpo");
+  /* O que uma transferência significa depende de onde sai e para onde vai: [categoria na origem, no destino]. */
+  const parCats = (de, para) => de === AREA_EMPRESA ? [RETIRADA, "Retirada recebida", "É a sua retirada: sai da empresa e entra como renda da família."]
+    : ehInvest(para) ? ["Aporte em investimento","Aporte em investimento", "Depois atualize o valor do investimento em Mais."] : ehInvest(de) ? ["Resgate de investimento","Resgate de investimento", "Depois atualize o valor do investimento em Mais."]
+    : ehCartao(para) ? ["Pagamento de fatura", null, "Os gastos já contam pela fatura, então o pagamento não soma de novo."]
+    : FILHOS.includes(para) && grupoDe(de) !== grupoDe(para) ? ["Mesada","Mesada recebida", "Conta como mesada."] : ["Transferência enviada","Transferência recebida", "Não conta como gasto nem como entrada."];
+  const pintar = () => {
+    const ants = $("lConta").value || conta0, lc = contasLancar(tipo === "transf").filter(a => tipo !== "entrada" || !ehCartao(a));
+    $("lConta").innerHTML = lc.map(a => `<option value="${a}" ${a === ants ? "selected" : ""}>${esc(nomeConta(a))}</option>`).join("");
+    f.querySelectorAll("#lTipos button").forEach(b => b.classList.toggle("on", b.dataset.t === tipo));
+    show($("lCatBloco"), tipo !== "transf"); show($("lParaBloco"), tipo === "transf"); show($("lEstBloco"), tipo === "gasto");
+    $("lContaRot").textContent = tipo === "transf" ? "De" : tipo === "entrada" ? "Entrou em" : "Pago com";
+    const todas = usadas(tipo === "entrada"), l = aberta ? todas : todas.slice(0, 6); if (cat && !l.includes(cat)) l.push(cat);
+    $("lCats").innerHTML = l.map(c => `<button type="button" data-c="${esc(c)}" class="${c === cat ? "on" : ""}">${esc(c)}</button>`).join("") + (!aberta && todas.length > l.length ? `<button type="button" data-c="">Mais…</button>` : "");
+    $("lCats").querySelectorAll("button").forEach(b => b.onclick = () => { if (b.dataset.c) cat = b.dataset.c; else aberta = true; pintar(); });
+    if (tipo === "transf") {
+      const de = $("lConta").value, ant = $("lPara").value, dest = minhasAreas().filter(a => a !== de && pode(a) && !(de === AREA_EMPRESA && !AREAS_CONTA.includes(a)) && !(ehInvest(de) && !AREAS_CONTA.includes(a)));
+      $("lPara").innerHTML = dest.map(a => `<option value="${a}" ${a === ant ? "selected" : ""}>${esc(nomeConta(a, ""))}</option>`).join("");
+      $("lParaNota").textContent = dest.length ? parCats(de, $("lPara").value)[2] : "Não há outra conta que você possa editar.";
+    }
+    const cart = tipo !== "transf" && ehCartao($("lConta").value) && $("lData").value;
+    $("lFatura").textContent = cart ? `Entra na fatura de ${dataBR(vencimentoCartao($("lConta").value, $("lData").value))}.` : "";
+  };
+  f.querySelectorAll("#lTipos button").forEach(b => b.onclick = () => { if (tipo !== b.dataset.t) { tipo = b.dataset.t; cat = ""; aberta = false; } pintar(); });
+  $("lConta").onchange = $("lData").onchange = $("lPara").onchange = pintar;
+  $("lOk").onclick = async () => {
+    const v = lerValor($("lValor").value), de = $("lConta").value, dia = $("lData").value, erro = t => msg($("fMsg"), t, "err"), agora = AGORA();
+    if (!v) return erro("Confira o valor."); if (!dia) return erro("Escolha a data."); if (tipo !== "transf" && !cat) return erro("Escolha o que foi.");
+    const k = base.child(`areas/${de}/lancamentos`).push().key, desc = $("lDesc").value.trim(), novo = (categoria, descricao, data = dia) => ({data, valorCentavos:v, categoria, descricao:descricao.slice(0, 120), autor:eu.uid, criadoEm:agora}), mud = {};
+    let ok;
+    if (tipo === "transf") {
+      const para = $("lPara").value; if (!para) return erro("Escolha para onde foi.");
+      const [c1, c2] = parCats(de, para);
+      mud[`areas/${de}/lancamentos/${k}`] = novo(c1, desc || "Para " + nomeConta(para, ""));
+      if (c2) mud[`areas/${para}/lancamentos/${k}`] = novo(c2, desc || "De " + nomeConta(de, ""));
+      ok = `${brl(v)} de ${nomeConta(de)} para ${nomeConta(para, "")}.`;
+    } else {
+      const c = tipo === "gasto" && $("lEst").checked ? ESTORNO + cat : cat, venc = ehCartao(de) ? vencimentoCartao(de, dia) : dia;
+      mud[`areas/${de}/lancamentos/${k}`] = novo(c, venc === dia ? desc : `${desc || cat} (compra ${diaMes(dia)})`, venc);
+      ok = `${brl(v)} em ${cat}, ${nomeConta(de)}${venc === dia ? "" : ", na fatura de " + diaMes(venc)}.`;
+    }
+    $("lOk").disabled = true;
+    try { await base.update(mud); lembra("conta." + esp, de); folhaLancar({tipo}); msg($("fMsg"), "Salvo: " + ok, "ok"); }
+    catch (e) { $("lOk").disabled = false; erro(naoSalvou); }
+  };
+  pintar(); $("lValor").focus();
+}
+
+/* ---------- CONTAS FIXAS ---------- */
+function folhaVence(x){
+  if (x.item) return folhaEditar(x.item.area, x.item.id);
+  if (x.area) { abrirFolha(x.nome, `<div class="big">${brl(x.v)}</div><div class="muted">Vence em ${dataBR(x.data)}</div><div class="nota">${x.obs ? esc(x.obs) + ". O resto entra quando a fatura for lançada." : "Valor já lançado da fatura."}</div>`); return; }
+  const m = x.data.slice(0, 7);
+  abrirFolha(x.nome, `<div class="big">${brl(x.v)}</div><div class="muted">${dataBR(x.data)} · ${esc(nomeConta(x.fixa.area))}</div>
+    ${pode(x.fixa.area) ? `<button type="button" class="full" id="vPago">${x.entrada ? "Já recebi" : "Já paguei"}</button><div class="row" style="margin-top:10px"><button type="button" class="sec" id="vPula">Não tem em ${esc(nomeMes(m))}</button><button type="button" class="sec" id="vMuda">Mudar</button></div>` : ""}`);
+  if (!$("vPago")) return;
+  $("vPago").onclick = () => folhaLancar({tipo: x.entrada ? "entrada" : "gasto", valor: x.v, categoria: x.fixa.categoria, area: x.fixa.area, nome: x.nome, data: x.data < hojeISO() ? x.data : hojeISO()});
+  $("vPula").onclick = async () => { try { await base.child(`areas/${x.fixa.area}/fixas/${x.fixa.id}/pular/${m}`).set(true); fecharFolha(); } catch (e) { msg($("fMsg"), naoSalvou, "err"); } };
+  $("vMuda").onclick = () => folhaFixa(x.fixa);
+}
+function folhaFixa(f = {}){
+  const contas = areasDe(esp).filter(a => pode(a) && !ehInvest(a) && !ehCartao(a)), emp = esp === "Empresa";
+  if (!contas.length) return;
+  abrirFolha(f.id ? "Mudar conta fixa" : "Conta fixa ou salário", `<div class="op" id="xTipo"><button type="button" data-t="">Vence todo mês</button><button type="button" data-t="1">Entra todo mês</button></div>
+    <label for="xNome">Nome</label><input type="text" id="xNome" maxlength="50" value="${esc(f.nome || "")}" placeholder="Ex.: internet">
+    <div class="row"><div><label for="xValor">Valor (R$)</label><input type="text" id="xValor" inputmode="decimal" value="${f.valorCentavos ? emReais(f.valorCentavos) : ""}"></div><div><label for="xDia">Dia do mês</label><input type="number" id="xDia" min="1" max="31" inputmode="numeric" value="${f.dia || ""}"></div></div>
+    <label for="xConta">Conta</label><select id="xConta" ${f.id ? "disabled" : ""}>${contas.map(a => `<option value="${a}" ${a === f.area ? "selected" : ""}>${esc(nomeConta(a))}</option>`).join("")}</select>
+    <label for="xCat">Categoria</label><select id="xCat"></select>
+    <div class="row" style="margin-top:16px"><button type="button" id="xOk">Salvar</button>${f.id ? `<button type="button" class="danger" id="xDel">Tirar</button>` : ""}</div>`);
+  let ent = !!f.entrada;
+  const pintar = () => { $("folhaCorpo").querySelectorAll("#xTipo button").forEach(b => b.classList.toggle("on", !!b.dataset.t === ent)); $("xCat").innerHTML = op(emp ? (ent ? ["Receita da MEI"] : ["Imposto da MEI","Despesas da MEI"]) : ent ? ENTRADAS.filter(c => !EXTRAS.includes(c)) : GASTOS.filter(c => c !== PENDENTE), f.categoria); };
+  $("folhaCorpo").querySelectorAll("#xTipo button").forEach(b => b.onclick = () => { ent = !!b.dataset.t; pintar(); }); pintar();
+  $("xOk").onclick = async () => {
+    const nome = $("xNome").value.trim(), v = lerValor($("xValor").value), dia = Number($("xDia").value), a = f.id ? f.area : $("xConta").value;
+    if (!nome || !v || !(dia >= 1 && dia <= 31)) { msg($("fMsg"), "Confira o nome, o valor e o dia.", "err"); return; }
+    const r = base.child(`areas/${a}/fixas`), x = {nome:nome.slice(0, 50), valorCentavos:v, dia, entrada:ent, categoria:$("xCat").value, autor:eu.uid};
+    $("xOk").disabled = true;
+    try { if (f.id) await r.child(f.id).update(x); else await r.push(x); fecharFolha(); } catch (e) { $("xOk").disabled = false; msg($("fMsg"), naoSalvou, "err"); }
+  };
+  if ($("xDel")) $("xDel").onclick = async () => { if (!confirm(`Tirar "${f.nome}" das contas fixas? Os lançamentos continuam.`)) return; try { await base.child(`areas/${f.area}/fixas/${f.id}`).remove(); fecharFolha(); } catch (e) { msg($("fMsg"), naoSalvou, "err"); } };
+}
+/* Lançamentos parecidos em dois meses ou mais: sugestão, só entra se a pessoa tocar. */
+function sugestoesFixas(areas){
+  const g = {}, ja = fixasDe(areas), desde = somaMes(hojeISO().slice(0, 7), -4);
+  itensDe(areas.filter(a => !ehCartao(a) && !ehInvest(a) && pode(a))).forEach(i => {
+    const c = catBase(i), p = palavras(limpa(i.descricao)).slice(0, 2).join(" ");
+    if (!p || ehEstorno(i) || c in TRANSFERENCIAS || EXTRAS.includes(c) || c === RETIRADA || i.data.slice(0, 7) < desde) return;
+    (g[i.area + "|" + c + "|" + p] ??= []).push(i);
   });
+  return Object.values(g).filter(l => new Set(l.map(i => i.data.slice(0, 7))).size >= 2 && l.length <= new Set(l.map(i => i.data.slice(0, 7))).size
+      && Math.max(...l.map(i => i.valorCentavos)) <= Math.min(...l.map(i => i.valorCentavos)) * 1.35)
+    .map(l => { l.sort((a, b) => b.data.localeCompare(a.data)); const u = l[0], dias = l.map(i => Number(i.data.slice(8))).sort((a, b) => a - b);
+      return {nome:limpa(u.descricao).slice(0, 50), valorCentavos:u.valorCentavos, dia:dias[Math.floor(dias.length / 2)], entrada:ENTRADAS.includes(catBase(u)) || catBase(u) === "Receita da MEI", categoria:catBase(u) === PENDENTE ? "" : catBase(u), area:u.area}; })
+    .filter(s => !ja.some(f => f.area === s.area && f.entrada === s.entrada && palavras(f.nome).some(p => palavras(s.nome).includes(p))))
+    .sort((a, b) => b.entrada - a.entrada || b.valorCentavos - a.valorCentavos).slice(0, 8);
 }
 
-/* ---------- PROJETOS E RESERVAS ----------
+/* ---------- MAIS ---------- */
+function mais(){
+  const areas = areasDe(esp), fx = fixasDe(areas).sort((a, b) => b.entrada - a.entrada || a.dia - b.dia), sg = sugestoesFixas(areas), ed = areas.some(a => pode(a) && !ehInvest(a) && !ehCartao(a));
+  const linhaF = (f, k, sug) => `<button type="button" class="toque ${k ? "" : "semborda"}" data-${sug ? "sug" : "fx"}="${k}"><span><b>${esc(f.nome)}</b><span class="muted">Dia ${f.dia} · ${esc(nomeConta(f.area))}</span></span><span class="v ${f.entrada ? "mais" : ""}">${f.entrada ? "+" : ""}${brl(f.valorCentavos)}</span></button>`;
+  const guardar = ((dados.casa || {}).plano || {}).guardarCentavos || 0;
+  $("cFixas").innerHTML = `<h2>Contas fixas e salário</h2>${fx.length ? fx.map((f, k) => linhaF(f, k)).join("") : `<div class="muted">Nada cadastrado ainda.</div>`}
+    ${sg.length ? `<h3>Parecem se repetir. Toque para conferir e salvar</h3>${sg.map((f, k) => linhaF(f, k, true)).join("")}` : ""}
+    ${ed ? `<button type="button" class="sec full" id="fxNova">Adicionar</button>` : ""}
+    ${esp === "Casa" && pode("casa") ? `<label for="gVal">Quanto a casa quer guardar por mês (R$)</label><div class="row"><input type="text" id="gVal" inputmode="decimal" value="${guardar ? emReais(guardar) : ""}" placeholder="0,00"><button type="button" class="sec" id="gOk" style="flex:0 0 auto">Salvar</button></div><div id="gMsg"></div>` : ""}`;
+  $("cFixas").querySelectorAll("[data-fx]").forEach(b => b.onclick = () => pode(fx[b.dataset.fx].area) && folhaFixa(fx[b.dataset.fx]));
+  $("cFixas").querySelectorAll("[data-sug]").forEach(b => b.onclick = () => folhaFixa(sg[b.dataset.sug]));
+  if ($("fxNova")) $("fxNova").onclick = () => folhaFixa();
+  if ($("gOk")) $("gOk").onclick = async () => { const v = $("gVal").value.trim() ? lerValor($("gVal").value, true) : 0; if (v === null || v < 0) { msg($("gMsg"), "Confira o valor.", "err"); return; }
+    try { await base.child("areas/casa/plano/guardarCentavos").set(v); msg($("gMsg"), "Salvo.", "ok"); } catch (e) { msg($("gMsg"), naoSalvou, "err"); } };
+  const cs = areas.filter(a => AREAS_CONTA.includes(a)), pos = [].concat(...areas.filter(a => AREAS_POSICAO.includes(a)).map(posicoesDe)).sort((a, b) => (b.valor ?? -1) - (a.valor ?? -1)), podePos = areas.filter(a => AREAS_POSICAO.includes(a) && pode(a));
+  $("cSaldos").innerHTML = `<h2>Saldos</h2>${cs.map((a, k) => { const s = saldoHoje(a); return `<button type="button" class="toque ${k ? "" : "semborda"}" data-conta="${a}"><span><b>${esc(nomeConta(a))}</b><span class="muted">${s ? `Conferido em ${diaMes(s.data)}: ${brl(s.conferido)}` : "Ainda não informado"}</span></span><span class="v">${s ? brl(s.v) : ""}</span></button>`; }).join("")}
+    ${pos.map((p, k) => `<button type="button" class="toque" data-pos="${k}"><span><b>${esc(p.nome)}</b><span class="muted">${esc([p.instituicao, TIPOS_SALDO[p.tipo][0], p.valor !== null && p.data ? "em " + diaMes(p.data) : ""].filter(Boolean).join(" · "))}</span></span><span class="v">${p.valor === null ? "Falta informar" : brl(p.valor)}</span></button>`).join("")}
+    ${!cs.length && !pos.length ? `<div class="muted">Nenhum saldo neste espaço.</div>` : ""}${podePos.length ? `<button type="button" class="sec full" id="psNovo">${esp === "Empresa" ? "Adicionar caixinha ou saldo" : "Adicionar investimento"}</button>` : ""}`;
+  $("cSaldos").querySelectorAll("[data-conta]").forEach(b => b.onclick = () => pode(b.dataset.conta) && folhaSaldo({area:b.dataset.conta, conta:true}));
+  $("cSaldos").querySelectorAll("[data-pos]").forEach(b => b.onclick = () => pode(pos[b.dataset.pos].area) && folhaSaldo(pos[b.dataset.pos]));
+  if ($("psNovo")) $("psNovo").onclick = () => folhaPosicao(podePos);
+}
+
+/* ---------- SALDOS ----------
+   O valor antigo fica em historico/{data}. Data anterior à atual só completa o histórico. */
+function folhaSaldo(p){
+  const s = p.conta ? (dados[p.area] || {}).saldo || {} : {valorCentavos: p.valor === null ? undefined : p.valor, data: p.data}, h = p.conta ? saldoHoje(p.area) : null, tem = typeof s.valorCentavos === "number";
+  abrirFolha(p.conta ? nomeConta(p.area) : p.nome, `${h && h.depois ? `<div class="muted">Pelas contas do app, hoje tem ${brl(h.v)}.</div>` : ""}
+    <div class="row"><div><label for="sValor">${p.conta ? "Saldo que o banco mostra (R$)" : "Valor (R$)"}</label><input type="text" id="sValor" inputmode="decimal" value="${tem ? emReais(p.conta && h ? h.v : s.valorCentavos) : ""}"></div><div><label for="sData">Na data</label><input type="date" id="sData" value="${hojeISO()}"></div></div>
+    ${p.conta ? "" : `<label for="sNota">Observação (opcional)</label><input type="text" id="sNota" maxlength="100" value="" placeholder="Ex.: valor em dólar e a cotação">${p.nota ? `<div class="nota">Atual: ${esc(p.nota)}</div>` : ""}`}
+    <div class="row" style="margin-top:16px"><button type="button" id="sOk">Salvar</button>${p.conta ? "" : `<button type="button" class="danger" id="sDel">Apagar</button>`}</div>`);
+  $("sOk").onclick = async () => {
+    const v = lerValor($("sValor").value, true), data = $("sData").value; if (v === null || !data || (!p.conta && v < 0)) { msg($("fMsg"), "Confira o valor e a data.", "err"); return; }
+    const passado = tem && s.data && data < s.data, mud = {["historico/" + data]: v};
+    if (tem && s.data && s.data !== data) mud["historico/" + s.data] = s.valorCentavos;
+    if (!passado) Object.assign(mud, {valorCentavos:v, data}, p.conta ? {} : {nota: $("sNota").value.trim().slice(0, 100) || null});
+    if (!p.conta) Object.assign(mud, {autor:eu.uid, atualizadoEm:AGORA()});
+    $("sOk").disabled = true;
+    try { await base.child(p.conta ? `areas/${p.area}/saldo` : `areas/${p.area}/posicoes/${p.id}`).update(mud); fecharFolha(); } catch (e) { $("sOk").disabled = false; msg($("fMsg"), naoSalvou, "err"); }
+  };
+  if ($("sDel")) $("sDel").onclick = async () => { if (!confirm(`Apagar "${p.nome}" e todo o histórico? Não dá para desfazer. Se você só resgatou tudo, ponha o valor em 0.`)) return; try { await base.child(`areas/${p.area}/posicoes/${p.id}`).remove(); fecharFolha(); } catch (e) { msg($("fMsg"), naoSalvou, "err"); } };
+}
+function folhaPosicao(areas){
+  abrirFolha(esp === "Empresa" ? "Nova caixinha ou saldo" : "Novo investimento", `<label for="psNome">Nome</label><input type="text" id="psNome" maxlength="60" placeholder="Ex.: CDB do banco">
+    <label for="psArea">De quem é</label><select id="psArea">${areas.map(a => `<option value="${a}">${esc(nomeConta(a, ""))}</option>`).join("")}</select>
+    <div class="row"><div><label for="psTipo">Tipo</label><select id="psTipo">${Object.entries(TIPOS_SALDO).map(([k, v]) => `<option value="${k}" ${k === (esp === "Empresa" ? "conta" : "") ? "selected" : ""}>${esc(v[0])}</option>`).join("")}</select></div><div><label for="psInst">Instituição</label><input type="text" id="psInst" maxlength="40"></div></div>
+    <div class="row"><div><label for="psValor">Valor (R$)</label><input type="text" id="psValor" inputmode="decimal" placeholder="pode ficar vazio"></div><div><label for="psData">Na data</label><input type="date" id="psData" value="${hojeISO()}"></div></div>
+    <button type="button" class="full" id="psOk">Salvar</button>`);
+  $("psOk").onclick = async () => {
+    const nome = $("psNome").value.trim(), txt = $("psValor").value.trim(), v = txt ? lerValor(txt, true) : null; if (!nome || (txt && (v === null || v < 0))) { msg($("fMsg"), "Confira o nome e o valor.", "err"); return; }
+    const x = {nome:nome.slice(0, 60), tipo:$("psTipo").value, instituicao:$("psInst").value.trim().slice(0, 40), data:$("psData").value || hojeISO(), autor:eu.uid, atualizadoEm:AGORA()};
+    if (v !== null) { x.valorCentavos = v; x.historico = {[x.data]: v}; }
+    $("psOk").disabled = true;
+    try { await base.child(`areas/${$("psArea").value}/posicoes`).push(x); fecharFolha(); } catch (e) { $("psOk").disabled = false; msg($("fMsg"), naoSalvou, "err"); }
+  };
+}
+
+/* ---------- METAS ----------
    Cada projeto é uma área própria ("projeto-{id}"): as regras do banco já fazem
    valer a permissão de cada pessoa em cada projeto. Só o mestre cria projetos
    (só ele pode escrever numa área em que ninguém tem permissão ainda).
@@ -1223,11 +1016,11 @@ function desenharProjetos(){
   let total = 0; const porPessoa = {};
   ativos.forEach(p => { const s = somaProjeto(p); total += s.total;
     Object.entries(s.porPessoa).forEach(([q,v]) => porPessoa[q] = (porPessoa[q]||0) + v); });
-  $("pjResumo").innerHTML = `<h2>Projetos e reservas</h2>`
-    + (ativos.length ? `<div class="big">${brl(total)}</div><div class="muted">guardado em ${ativos.length} projeto${ativos.length>1?"s":""}</div>`
+  $("pjResumo").innerHTML = `<h2>Metas</h2>`
+    + (ativos.length ? `<div class="big">${brl(total)}</div><div class="muted">guardado em ${ativos.length} meta${ativos.length>1?"s":""}. Não soma nas contas nem nos gastos.</div>`
       + Object.entries(porPessoa).sort((a,b) => b[1]-a[1]).map(([q,v]) =>
         `<div class="linha"><span>${esc(q)}</span><span>${v < 0 ? "−" : ""}${brl(Math.abs(v))}</span></div>`).join("")
-      : `<div class="muted">${souMestre ? "Nenhum projeto ainda. Crie o primeiro abaixo, por exemplo a reserva de emergência." : "Nenhum projeto liberado para você ainda."}</div>`);
+      : `<div class="muted">${souMestre ? "Nenhuma meta ainda. Crie a primeira abaixo, por exemplo a reserva de emergência." : "Nenhuma meta liberada para você ainda."}</div>`);
 
   $("pjLista").innerHTML = ativos.map(p => cartaoProjeto(p, podeProjeto(p))).join("");
   show($("pjArqCard"), arq.length > 0);
@@ -1265,18 +1058,18 @@ function cartaoProjeto(pid, pode){
       <div class="muted" style="margin-top:6px">${pct}%${falta > 0 ? ` · faltam ${brl(falta)}` : " · meta alcançada"}</div>` : ""}
     ${ritmo ? `<div class="muted">${ritmo}</div>` : ""}
     ${pessoas ? `<div style="margin-top:10px">${pessoas}</div>` : `<div class="muted" style="margin-top:8px">Ninguém guardou nada aqui ainda.</div>`}
-    ${pode && !pj.arquivado ? `<details><summary>Lançar contribuição</summary>
+    ${pode && !pj.arquivado ? `<details><summary>Guardar ou tirar</summary>
       <div class="row"><div><label>Quem</label><select class="cQuem">${opcoesQuem()}</select></div>
         <div><label>O quê</label><select class="cTipo"><option value="aporte">Guardou</option><option value="retirada">Tirou</option></select></div></div>
       <input type="text" class="cOutro hidden" maxlength="40" placeholder="Nome da pessoa" style="margin-top:8px">
       <div class="row"><div><label>Valor (R$)</label><input type="text" class="cValor" inputmode="decimal" placeholder="0,00"></div>
         <div><label>Data</label><input type="date" class="cData" value="${hojeISO()}"></div></div>
       <label>Observação (opcional)</label><input type="text" class="cDesc" maxlength="80" placeholder="Ex.: parte do 13º">
-      <button class="full cSalvar">Salvar contribuição</button><div class="cMsg"></div></details>` : ""}
+      <button class="full cSalvar">Salvar</button><div class="cMsg"></div></details>` : ""}
     ${hist ? `<details><summary>Histórico (${s.lista.length})</summary>${hist}</details>` : ""}
     ${souMestre ? `<details><summary>Editar</summary>
       <label>Nome</label><input type="text" class="eNome" maxlength="60" value="${esc(pj.nome || "")}">
-      <div class="row"><div><label>Meta (R$)</label><input type="text" class="eMeta" inputmode="decimal" value="${meta ? (meta/100).toFixed(2).replace(".", ",") : ""}" placeholder="sem meta"></div>
+      <div class="row"><div><label>Quanto (R$)</label><input type="text" class="eMeta" inputmode="decimal" value="${meta ? (meta/100).toFixed(2).replace(".", ",") : ""}" placeholder="sem meta"></div>
         <div><label>Até</label><input type="month" class="ePrazo" value="${esc(pj.prazo || "")}"></div></div>
       <div class="row" style="margin-top:12px"><button class="eSalvar">Salvar</button>
         <button class="sec eArq">${pj.arquivado ? "Reabrir" : "Concluir ou arquivar"}</button></div></details>` : ""}
@@ -1284,7 +1077,7 @@ function cartaoProjeto(pid, pode){
 }
 
 function ligarBotoesProjetos(){
-  document.querySelectorAll("#vProjetos .proj").forEach(el => {
+  document.querySelectorAll("#vMetas .proj").forEach(el => {
     const pid = el.dataset.pid, pj = projetos[pid];
     const q = c => el.querySelector(c);
     if (q(".cQuem")) q(".cQuem").onchange = () => show(q(".cOutro"), q(".cQuem").value === "__outro");
@@ -1300,7 +1093,7 @@ function ligarBotoesProjetos(){
       if (uidQuem) nova.quemUid = uidQuem;
       q(".cSalvar").disabled = true;
       try { await base.child(`areas/${PREFIXO_PROJETO}${pid}/contribuicoes`).push(nova); }
-      catch (e) { q(".cSalvar").disabled = false; msg(q(".cMsg"), "Não deu para salvar: sem permissão para editar os projetos.", "err"); }
+      catch (e) { q(".cSalvar").disabled = false; msg(q(".cMsg"), "Não deu para salvar: você não pode editar esta meta.", "err"); }
     };
     el.querySelectorAll("[data-delc]").forEach(b => b.onclick = async () => {
       const c = contribs[b.dataset.delc] || {};
@@ -1355,9 +1148,9 @@ $("fProj").onsubmit = async ev => {
     catalogo[pid] = {nome, tipo: info.tipo, criadoEm: Date.now()};
     minhasPerms[PREFIXO_PROJETO + pid] = "editar";
     ligarProjetos(); carregarPessoas();
-    msg($("pjMsg"), nome + " foi criado. Na aba Pessoas, escolha quem vê ou edita.", "ok");
+    msg($("pjMsg"), nome + " foi criada. Em Mais, escolha quem vê ou edita.", "ok");
     $("pjNome").value = $("pjMeta").value = $("pjPrazo").value = ""; dicaProjeto();
-  } catch (e) { msg($("pjMsg"), "Não deu para criar: só o mestre cria projetos.", "err"); }
+  } catch (e) { msg($("pjMsg"), "Não deu para criar. Só o Alex cria metas.", "err"); }
 };
 
 /* ---------- PESSOAS (mestre) ---------- */
@@ -1367,7 +1160,7 @@ $("btnAddPessoa").onclick = async () => {
   if (!nome) { msg($("nMsg"), "Informe o nome.", "err"); return; }
   try {
     await base.child("membros/" + uid).set({nome, email: $("nEmail").value.trim()});
-    msg($("nMsg"), nome + " foi cadastrado. Agora escolha as áreas abaixo.", "ok");
+    msg($("nMsg"), nome + " foi cadastrado. Agora escolha o que essa pessoa vê.", "ok");
     $("nUid").value = $("nNome").value = $("nEmail").value = "";
     carregarPessoas();
   } catch (e) { msg($("nMsg"), "Não deu para cadastrar: " + e.message, "err"); }
@@ -1388,14 +1181,14 @@ async function carregarPessoas(){
       const g = ehAreaProjeto(a) ? "Família" : grupoDe(a);
       const tit = g !== grupoAnt ? `<div class="muted" style="margin:14px 0 2px;font-weight:600">${esc(g)}</div>` : "";
       grupoAnt = g;
-      return tit + `<div class="perm"><span>${esc(nomeArea(a).replace(/^(Alex|Indiara|Pedro|Sophia) · /, ""))}</span>
+      return tit + `<div class="perm"><span>${esc(ehAreaProjeto(a) ? "Meta: " + ((catalogo[a.slice(PREFIXO_PROJETO.length)] || {}).nome || "") : AREAS[a][1])}</span>
         <select data-uid="${esc(uid)}" data-area="${esc(a)}" ${mestre ? "disabled" : ""}>
           <option value="" ${atual===""?"selected":""}>Sem acesso</option>
           <option value="ver" ${atual==="ver"?"selected":""}>Ver</option>
           <option value="editar" ${atual==="editar"||mestre?"selected":""}>Editar</option>
         </select></div>`;
     }).join("");
-    return `<div class="card"><h2>${esc(m.nome || "Sem nome")}${mestre ? " · mestre" : ""}</h2>
+    return `<div class="card"><h2>${esc(m.nome || "Sem nome")}${mestre ? " (você)" : ""}</h2>
       <div class="muted">${esc(m.email || "")}</div>${linhas}
       ${mestre ? "" : `<button class="small danger" style="margin-top:10px" data-rm="${esc(uid)}">Remover pessoa</button>`}</div>`;
   }).join("");
