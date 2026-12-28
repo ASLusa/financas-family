@@ -51,3 +51,9 @@ Android, no Chrome: menu ⋮ > Instalar app. iPhone, no Safari: Compartilhar > A
 - Nada de número de conta, cartão, CPF ou senha no banco nem no código. O repositório é público: o código fica visível, os dados não.
 - Ao importar extrato ou fatura, conferir antes o que já foi lançado à mão, para não entrar duas vezes.
 - Limite por categoria fica para quando houver uns três meses de dados completos.
+
+## Reservas (só o mestre vê)
+- Ficam em `areas/plano`, uma área em que ninguém recebe permissão. `reservaPct` e `desde` são a reserva obrigatória; `anuais/{id}` são os gastos que vêm uma vez por ano.
+- Saem do cálculo antes do valor para gastar. No mês do gasto do ano, o que já foi separado volta para a conta.
+- O valor para gastar só aparece para o mestre. Os outros veem quanto já saiu.
+- A retirada da empresa que cai na conta pessoal muda o saldo, mas não conta como salário nem como dinheiro para gastar.
