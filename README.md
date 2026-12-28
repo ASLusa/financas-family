@@ -17,14 +17,14 @@ Telas: **Início**, **Movimentos** (busca, filtro, corrigir), **+** (lançar), *
 O banco só guarda valores positivos. A categoria diz o sentido.
 
 - **Transferência** liga duas contas: são dois lançamentos com o mesmo id, um em cada área. Não é gasto nem entrada. Apagar um apaga o outro.
-- **Retirada da empresa:** sai da Empresa ("Retirada da empresa") e entra como renda na pessoa e na Casa ("Retirada recebida"), só quando é lançada.
+- **Retirada da empresa:** sai da Empresa ("Retirada da empresa") e cai na conta da pessoa ("Retirada recebida"), só quando é lançada. Não conta como salário.
 - **Mesada:** gasto de quem paga e entrada do filho. Na Casa, a parte que chegou na conta do filho não conta como mesada, porque lá ela vira o gasto dele. O que não tem registro na conta do filho conta como gasto da casa.
 - **Dinheiro devolvido:** categoria "Estorno: X" diminui o gasto de X. No cartão, qualquer entrada (estorno, desconto) também diminui o gasto.
 - **Lançamento da empresa numa conta pessoal** (categorias da MEI) não soma na família e aparece para classificar.
 - **Cartão:** conta no mês do vencimento da fatura. Compra lançada à mão no cartão vai para a fatura certa (fecha 6 dias antes do vencimento da última fatura lançada). O pagamento da fatura não soma.
 - **Investimentos:** aportes e resgates não são gasto nem entrada.
 
-**Quanto ainda dá para gastar** (Casa) = entradas do mês + entradas fixas que faltam − o que já saiu − o que ainda vai vencer − o que a casa quer guardar. Aparece quando há pelo menos uma entrada fixa cadastrada. A retirada da empresa não entra na previsão.
+**Quanto ainda dá para gastar** (Casa) = entradas do mês + entradas fixas que faltam − o que já saiu − o que ainda vai vencer − as reservas. Aparece quando há pelo menos uma entrada fixa cadastrada. A retirada da empresa não entra na previsão.
 
 **O que vai vencer:** contas fixas sem lançamento parecido no mês (mesma palavra do nome, ou mesma categoria com valor até 10% diferente), lançamentos com data futura e, se a fatura do mês ainda não foi lançada, as parcelas "parc 3/10" que continuam da última.
 
@@ -35,7 +35,7 @@ O banco só guarda valores positivos. A categoria diz o sentido.
 - `lancamentos/{id}` = `{data, valorCentavos, categoria, descricao, autor, criadoEm}`. Importados têm chave própria (`santander-...`, `extrato-...`) e só mudam categoria e descrição. Os feitos no app começam com `-`.
 - `saldo` = `{valorCentavos, data, historico}`; `posicoes/{id}` = investimentos e caixinhas, com `historico/{data}`.
 - `fixas/{id}` = `{nome, valorCentavos, dia, entrada, categoria, autor, pular}`.
-- `casa/plano/guardarCentavos`.
+- `plano` (reservas, só o mestre).
 
 Metas: `areas/projeto-{id}/info` e `/contribuicoes`; a lista fica em `areas/projetos/itens`, que só o mestre lê. Não somam em nenhum total.
 
