@@ -5,8 +5,8 @@ App de controle financeiro da família, em HTML único. Login com Google e dados
 ## O que já faz
 - Entrar com Google. Quem não foi cadastrado vê o próprio código de usuário, para mandar ao Alex.
 - Lançar gasto ou entrada: data, valor, categoria, descrição e área (só nas áreas em que a pessoa pode editar).
-- Início (a tela que abre): pizza de onde está o dinheiro, barras de entradas e saídas por mês e a lista de investimentos e saldos, para informar e atualizar.
-- Painel do mês: total, total por categoria e lista de lançamentos, por área.
+- Início (a tela que abre): escolha em "O que ver" a casa, uma pessoa ou uma área. Mostra a pizza dos saldos, a evolução ou as barras por mês, e embaixo o mês escolhido.
+- O mês, na mesma tela: total, total por categoria e lista de lançamentos, por área.
 - Pessoas (só o mestre): cadastrar pelo código e marcar, área por área, sem acesso, ver ou editar.
 
 Áreas desta versão, agrupadas por pessoa (listas `AREAS` e `GRUPOS_AREAS` no começo do script). A pessoa diz de quem é a conta; a categoria diz para que foi o gasto.
@@ -25,7 +25,7 @@ Visões gerais do painel (calculadas na hora, sem área própria no banco e sem 
 - "Geral da casa": todas as pessoas e a Família, com o resultado do mês, a divisão por pessoa e o total por categoria (por exemplo, Bichos de estimação somando o cartão do Alex e a conta do Pedro). A mesada não entra, porque só passa de uma conta da família para outra. A MEI aparece à parte.
 - "Geral · Alex", "Geral · Indiara", "Geral · Pedro", "Geral · Sophia": as áreas daquela pessoa juntas. Aqui a mesada conta: gasto de quem paga, entrada do filho que recebe.
 - Em todas: os investimentos aparecem num bloco à parte (aplicado, resgatado, rendeu) e não entram no resultado; os gastos do cartão contam pela fatura; transferências, aportes e resgates lançados nas contas não somam; as contribuições aos projetos não entram.
-- Cada pessoa só vê o que o mestre liberou. Quando a visão tem áreas que a pessoa não vê, aparece o aviso de que os totais podem estar incompletos, sem dizer quais.
+- Cada pessoa só vê o que o mestre liberou, sem aviso.
 
 Uma área sem permissão não aparece para a pessoa em lugar nenhum.
 
@@ -47,15 +47,26 @@ Nas visões gerais, os gastos do cartão contam pelo mês da fatura. O débito d
 
 Apagar: só os lançamentos feitos à mão no app mostram o botão, e ele pede confirmação com a descrição e o valor. Os importados de fatura ou extrato não podem ser apagados pelo app.
 
-Saldo real da conta: gravado à mão em `areas/{area}/saldo` = `{valorCentavos, data}`, a partir do extrato. Ele não é calculado pelos lançamentos.
+Saldo real da conta: informado à mão, a partir do extrato (veja Tela Início). Ele não é calculado pelos lançamentos.
 
 ## Tela Início
-- **Pizza:** soma os saldos por tipo (lista `TIPOS_SALDO`, com cor fixa). A MEI é sempre uma fatia própria, e o total sem ela aparece embaixo. Projetos e reservas não somam aqui, para o mesmo dinheiro não contar duas vezes.
-- **Barras:** entradas e saídas dos últimos 6 meses, com as mesmas contas do Geral da casa (sem MEI, sem mesada, sem investimentos). Para quem só vê as próprias contas, vale a conta do Geral da pessoa. Avisa os meses sem fatura do cartão e quando os lançamentos começam no meio do mês.
-- **Investimentos e saldos:** cada item fica em `areas/{area}/posicoes/{id}` = `{nome, tipo, instituicao, valorCentavos, data, nota, autor, atualizadoEm}`, nas áreas de investimento e na MEI. Sem `valorCentavos`, aparece como "Falta informar" e não entra no total. O saldo das contas continua em `areas/{area}/saldo` e também pode ser atualizado aqui.
-- Saldo não é entrada nem gasto: não entra no resultado de mês nenhum. Atualizar troca o valor anterior; o app não guarda o histórico dos saldos.
+O antigo Painel e a primeira aba Início viraram uma tela só. Os gráficos seguem o que está em "O que ver":
+- **Geral da casa:** pizza dos saldos de todos (sem a MEI, que aparece numa linha à parte com o total somado) e barras de entradas e saídas dos últimos 6 meses.
+- **Geral de cada pessoa:** o mesmo, só com as contas e os investimentos dela. Quem só vê as contas de uma pessoa não vê a opção Geral da casa.
+- **Área de investimento:** pizza por tipo, lista de saldos já aberta e evolução mês a mês.
+- **MEI:** saldo, evolução e barras próprios, fora da casa.
+- **Conta ou cartão:** o saldo (se houver) e as barras daquela área.
+
+Tocar num mês das barras troca o mês mostrado embaixo (resultado, categorias e lançamentos).
+
+**Saldos:** cada item fica em `areas/{area}/posicoes/{id}` = `{nome, tipo, instituicao, valorCentavos, data, nota, autor, atualizadoEm, historico}`, nas áreas de investimento e na MEI. Sem `valorCentavos`, aparece como "Falta informar" e não entra no total. O saldo das contas fica em `areas/{area}/saldo` = `{valorCentavos, data, historico}`. Saldo não é entrada nem gasto. Projetos e reservas não somam nos saldos, para o mesmo dinheiro não contar duas vezes.
+
+**Histórico:** `historico/{AAAA-MM-DD}` = centavos. Ao atualizar, o valor antigo fica guardado na data dele. Salvar com uma data anterior à do saldo atual só completa o histórico. Salvar de novo na mesma data corrige aquele valor. Apagar um item apaga também o histórico; quem resgatou tudo deve pôr o saldo em 0.
+
+**Evolução:** soma, em cada mês, o último valor informado até ali (até 12 meses). Mês sem atualização repete o anterior e aparece mais claro. A diferença entre meses junta rendimento, aportes e resgates.
+
 - Valor em outra moeda: gravar em reais e anotar o valor original e a cotação na observação.
-- As regras do banco não mudaram: cada pessoa vê e atualiza só os saldos das áreas liberadas para ela.
+- As regras do banco não mudaram: cada pessoa vê e atualiza só o que foi liberado para ela, e a tela não avisa quando há áreas sem acesso (decisão do mestre).
 - As cores dos gráficos foram conferidas para daltonismo no fundo escuro do app (o app só tem tema escuro). Se trocar uma cor ou a ordem, confira de novo.
 
 ## Instalar no celular

@@ -116,8 +116,9 @@ summary.abre{cursor:pointer;color:var(--acc);font-size:14px;font-weight:600;padd
      Saldos (quanto há hoje; não são entrada nem gasto e não entram no mês):
        familias/{FAMILIA_ID}/areas/{area}/saldo = {valorCentavos, data}          (contas)
        familias/{FAMILIA_ID}/areas/{area}/posicoes/{id} =                        (investimentos e MEI)
-           {nome, tipo, instituicao, valorCentavos, data, nota, autor, atualizadoEm}
+           {nome, tipo, instituicao, valorCentavos, data, nota, autor, atualizadoEm, historico}
            sem valorCentavos = ainda falta informar.
+       Nos dois, historico/{AAAA-MM-DD} = centavos: cada valor já informado, pela data dele.
      Projetos: cada projeto é uma área própria, "projeto-{id}", para a permissão
      valer por projeto nas próprias regras do banco (quem não tem permissão não lê).
        familias/{FAMILIA_ID}/areas/projeto-{id}/info =
@@ -153,19 +154,17 @@ summary.abre{cursor:pointer;color:var(--acc);font-size:14px;font-weight:600;padd
   </header>
 
   <main>
-    <!-- INÍCIO: onde está o dinheiro e como vão os meses -->
-    <section id="vInicio">
-      <div class="card">
-        <h2>Onde está o dinheiro</h2>
+    <!-- INÍCIO: gráficos e mês da visão escolhida -->
+    <section id="vPainel">
+      <div class="card" style="padding:10px 16px 14px">
+        <label for="pArea">O que ver</label><select id="pArea"></select>
+      </div>
+      <div class="card" id="cPizza">
+        <h2 id="inTitulo">Onde está o dinheiro</h2>
         <div id="inPizza" class="muted">Carregando…</div>
-      </div>
-      <div class="card">
-        <h2>Entradas e saídas por mês</h2>
-        <div id="inBarras" class="muted">Carregando…</div>
-      </div>
-      <div class="card" id="inSaldos">
-        <h2>Investimentos e saldos</h2>
-        <div id="inLista" class="muted">Carregando…</div>
+        <details id="inSaldos" style="margin-top:12px;border-top:1px solid var(--line);padding-top:8px">
+          <summary class="abre" id="inSaldosTit">Ver e atualizar os saldos</summary>
+          <div id="inLista" class="muted"></div>
         <details id="inNovo" class="hidden" style="margin-top:12px;border-top:1px solid var(--line);padding-top:8px">
           <summary class="abre">Adicionar investimento ou saldo</summary>
           <form id="fPos" autocomplete="off">
@@ -183,19 +182,19 @@ summary.abre{cursor:pointer;color:var(--acc);font-size:14px;font-weight:600;padd
             <button type="submit" class="full">Salvar</button>
           </form>
         </details>
+        </details>
         <div id="psMsg"></div>
       </div>
-    </section>
-
-    <!-- PAINEL -->
-    <section id="vPainel" class="hidden">
-      <div class="card">
-        <div class="row">
-          <div><label for="pMes">Mês</label><input type="month" id="pMes"></div>
-          <div><label for="pArea">Área</label><select id="pArea"></select></div>
-        </div>
+      <div class="card" id="cEvolucao">
+        <h2>Evolução mês a mês</h2>
+        <div id="inEvolucao" class="muted">Carregando…</div>
+      </div>
+      <div class="card" id="cBarras">
+        <h2>Entradas e saídas por mês</h2>
+        <div id="inBarras" class="muted">Carregando…</div>
       </div>
       <div class="card">
+        <label for="pMes" style="margin-top:0">Mês</label><input type="month" id="pMes" style="margin-bottom:14px">
         <h2 id="pTitulo">Total do mês</h2>
         <div class="big" id="pTotal">R$ 0,00</div>
         <div class="muted" id="pQtd">Nenhum lançamento</div>
@@ -283,8 +282,7 @@ summary.abre{cursor:pointer;color:var(--acc);font-size:14px;font-weight:600;padd
   </main>
 
   <nav>
-    <button data-v="vInicio" class="on">Início</button>
-    <button data-v="vPainel">Painel</button>
+    <button data-v="vPainel" class="on">Início</button>
     <button data-v="vLancar">Lançar</button>
     <button data-v="vPendentes" id="navPendentes" class="hidden">Pendentes<span class="badge hidden" id="pdBadge"></span></button>
     <button data-v="vProjetos" id="navProjetos" class="hidden">Projetos</button>
@@ -364,7 +362,7 @@ const AREAS_INVESTIMENTO = ["investimentos","investimentos-pessoais","indiara-in
 const ehInvest = i => AREAS_INVESTIMENTO.includes(i.area);
 const ehVisaoGeral = v => v === "geral" || String(v).startsWith("pessoa:");
 const nomeVisao = v => v === "geral" ? "Geral da casa" : "Geral · " + String(v).slice(7);
-/* Todas as áreas que a visão deveria ter, com ou sem permissão (para avisar quando o total é parcial). */
+/* Todas as áreas da visão, com ou sem permissão (areasDaVisao dá só as que a pessoa pode ver). */
 function escopoVisao(v){
   if (v === "geral") return Object.keys(AREAS).filter(a => !AREAS_A_PARTE.includes(a));
   return ((GRUPOS_AREAS.find(g => g[0] === String(v).slice(7)) || [])[1]) || [];
@@ -389,7 +387,7 @@ const CATEGORIA_PENDENTE = "Outros";
 const CATEGORIAS_ENTRADA = ["Salário","Rendimentos","Outras entradas","Entradas extras","Receita da MEI","Mesada recebida"];
 
 /* Saldos: fatias da pizza, com cor fixa por tipo (a ordem também é fixa: foi conferida
-   para daltonismo com estas cores vizinhas). A MEI é sempre uma fatia própria. */
+   para daltonismo com estas cores vizinhas). */
 const TIPOS_SALDO = {
   "etf":        ["ETF", "#338ced"],
   "renda-fixa": ["CDB e renda fixa", "#e76624"],
@@ -398,13 +396,12 @@ const TIPOS_SALDO = {
   "fii":        ["Fundos imobiliários", "#e24d8b"],
   "cripto":     ["Criptomoedas", "#0aac23"],
   "conta":      ["Conta e caixinha", "#9887ef"],
-  "mei":        ["MEI (dinheiro da empresa)", "#eb6263"],
   "outros":     ["Outros", "#93a4b5"]
 };
 const AREAS_POSICAO = AREAS_INVESTIMENTO.concat(["mei"]);          // guardam saldos por investimento
 const AREAS_CONTA = ["conta-santander","indiara-conta","mesada-pedro","mesada-sophia"]; // guardam um saldo só
-const COR_ENTRADA = "#00a888", COR_SAIDA = "#e76624";
-const MESES_BARRAS = 6;
+const COR_ENTRADA = "#00a888", COR_SAIDA = "#e76624", COR_EVOLUCAO = "#338ced";
+const MESES_BARRAS = 6, MESES_EVOLUCAO = 12;
 
 /* Tipos de projeto ou reserva. */
 const TIPOS_PROJETO = {
@@ -506,7 +503,7 @@ auth.onAuthStateChanged(async user => {
   show($("navProjetos"), souMestre || Object.keys(minhasPerms).some(ehAreaProjeto));
   montarSelects();
   tela("app");
-  abrir("vInicio");
+  abrir("vPainel");
   if (souMestre) carregarPessoas();
   carregarPendentes();
   ligarProjetos();
@@ -515,10 +512,9 @@ auth.onAuthStateChanged(async user => {
 /* ---------- NAVEGAÇÃO ---------- */
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => abrir(b.dataset.v));
 function abrir(v){
-  ["vInicio","vPainel","vLancar","vPendentes","vProjetos","vPessoas"].forEach(id => show($(id), id===v));
+  ["vPainel","vLancar","vPendentes","vProjetos","vPessoas"].forEach(id => show($(id), id===v));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v===v));
-  if (v==="vInicio") carregarInicio();
-  if (v==="vPainel") carregarPainel();
+  if (v==="vPainel") { carregarPainel(); carregarInicio(); }
   if (v==="vPendentes") carregarPendentes();
 }
 
@@ -541,7 +537,7 @@ function montarSelects(){
   const editaveis = areas.filter(a => minhasPerms[a] === "editar");
   const pessoas = PESSOAS.filter(p => escopoVisao("pessoa:" + p).some(a => minhasPerms[a]));
   $("pArea").innerHTML = (areas.length > 1
-      ? `<optgroup label="Visões gerais"><option value="geral">Geral da casa</option>`
+      ? `<optgroup label="Visões gerais">` + (soUmaPessoa() ? "" : `<option value="geral">Geral da casa</option>`)
         + pessoas.map(p => `<option value="pessoa:${esc(p)}">Geral · ${esc(p)}</option>`).join("") + `</optgroup>` : "")
     + opcoesAgrupadas(areas)
     || `<option value="">Nenhuma área liberada</option>`;
@@ -556,92 +552,125 @@ function montarSelects(){
   $("pjTipo").innerHTML = Object.entries(TIPOS_PROJETO).map(([k,v]) => `<option value="${k}">${esc(v)}</option>`).join("");
   const comSaldo = editaveis.filter(a => AREAS_POSICAO.includes(a));
   $("psArea").innerHTML = opcoesAgrupadas(comSaldo);
-  $("psTipo").innerHTML = Object.entries(TIPOS_SALDO).filter(([k]) => k !== "mei").map(([k,v]) => `<option value="${k}">${esc(v[0])}</option>`).join("");
+  $("psTipo").innerHTML = Object.entries(TIPOS_SALDO).map(([k,v]) => `<option value="${k}">${esc(v[0])}</option>`).join("");
   $("psData").value = hojeISO();
+  $("inSaldos").open = AREAS_POSICAO.includes($("pArea").value);
   show($("inNovo"), comSaldo.length > 0);
   const podeLancar = editaveis.length > 0;
   show($("fLanc"), podeLancar);
   $("lSemEditar").textContent = podeLancar ? "" : "Você ainda não pode lançar em nenhuma área. Peça ao Alex para liberar.";
 }
 
-/* ---------- INÍCIO ----------
-   Pizza: soma dos saldos (contas, investimentos e MEI) que a pessoa pode ver.
-   Barras: entradas e saídas de cada mês, com as mesmas contas do Geral da casa.
+/* ---------- GRÁFICOS DA VISÃO ----------
+   Acompanham o que está escolhido em "O que ver":
+   Geral da casa e Geral de cada pessoa: pizza dos saldos e barras por mês.
+   Área de investimento: pizza por tipo, saldos e evolução. MEI: tudo dela, à parte da casa.
    Saldo não é lançamento: não mexe no resultado de mês nenhum. */
 let posicoes = {};       // {area: {id: posição}}
-let resumoMeses = [], mesAberto = "", fatiaAberta = "", rodadaInicio = 0;
+let itensMeses = null, mesesLidos = [];  // lançamentos dos últimos meses, de todas as áreas que a pessoa vê
+let resumoMeses = [], fatiaAberta = "", mesEvolucao = "", rodadaInicio = 0;
 const dataBR = d => String(d || "").split("-").reverse().join("/");
 const mesBR = (m, longo) => { const [y, n] = m.split("-").map(Number);
   return new Date(y, n - 1, 1).toLocaleDateString("pt-BR", longo ? {month:"long", year:"numeric"} : {month:"short"}).replace(".", ""); };
 
-/* Quem só vê as próprias contas tem as contas feitas como no "Geral · Pessoa" (a mesada conta). */
-function visaoInicio(){
+/* Quem só vê as contas de uma pessoa não precisa do Geral da casa: o Geral dela já é tudo. */
+function soUmaPessoa(){
   const grupos = [...new Set(areasLancamento().filter(a => !AREAS_A_PARTE.includes(a)).map(grupoDe))];
-  return grupos.length === 1 && PESSOAS.includes(grupos[0]) ? "pessoa:" + grupos[0] : "geral";
+  return grupos.length === 1 && PESSOAS.includes(grupos[0]);
 }
+const areasDaVisao = v => ehVisaoGeral(v) ? areasLancamento().filter(a => escopoVisao(v).includes(a)) : [v].filter(a => minhasPerms[a]);
 
 async function carregarInicio(){
-  const rodada = ++rodadaInicio, areas = areasLancamento(), visao = visaoInicio();
+  const rodada = ++rodadaInicio, areas = areasLancamento();
   const ler = c => base.child("areas/" + c).get().then(sn => sn.val());
   let falhou = false;
   const tentar = p => p.catch(() => { falhou = true; return null; });
-  const [d] = hojeISO().split("-"), mAtual = Number(hojeISO().slice(5,7)), meses = [];
+  const [ano, mAtual] = hojeISO().split("-").map(Number), meses = [];
   for (let k = MESES_BARRAS - 1; k >= 0; k--) {
-    const t = new Date(Number(d), mAtual - 1 - k, 1);
+    const t = new Date(ano, mAtual - 1 - k, 1);
     meses.push(t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0"));
   }
-  const doMes = areas.filter(a => escopoVisao(visao).includes(a) && !AREAS_INVESTIMENTO.includes(a));
   const novasPos = {}, novosSaldos = {};
   const [, , listas] = await Promise.all([
     Promise.all(areas.filter(a => AREAS_POSICAO.includes(a)).map(a => tentar(ler(a + "/posicoes")).then(v => { novasPos[a] = v || {}; }))),
     Promise.all(areas.filter(a => AREAS_CONTA.includes(a)).map(a => tentar(ler(a + "/saldo")).then(v => { if (v) novosSaldos[a] = v; }))),
     // Lê a lista toda e filtra aqui: get() com orderByChild exige um índice nas regras, que não está publicado.
-    Promise.all(doMes.map(a => tentar(base.child("areas/" + a + "/lancamentos").get()
+    Promise.all(areas.filter(a => !AREAS_INVESTIMENTO.includes(a)).map(a => tentar(base.child("areas/" + a + "/lancamentos").get()
       .then(sn => { const l = []; sn.forEach(c => { l.push(Object.assign({id:c.key, area:a}, c.val())); });
         return l.filter(i => (i.data || "") >= meses[0] + "-01" && (i.data || "") <= meses[meses.length-1] + "-31"); }))))
   ]);
   if (rodada !== rodadaInicio) return;   // já começou uma leitura mais nova
   if (falhou) {
+    itensMeses = null;
     const aviso = `<div class="aviso">Não deu para ler tudo agora, então os totais ficariam errados. Confira a internet e toque em Início de novo.</div>`;
-    ["inPizza","inBarras","inLista"].forEach(id => $(id).innerHTML = aviso);
+    ["inPizza","inBarras","inLista","inEvolucao"].forEach(id => $(id).innerHTML = aviso);
     return;
   }
-  posicoes = novasPos; saldos = Object.assign({}, saldos, novosSaldos);
-  const itens = [].concat(...listas);
-  resumoMeses = meses.map(m => {
+  posicoes = novasPos; saldos = novosSaldos; itensMeses = [].concat(...listas); mesesLidos = meses;
+  desenharGraficos();
+}
+
+function resumirMeses(visao){
+  const areas = areasDaVisao(visao), itens = itensMeses.filter(i => areas.includes(i.area));
+  resumoMeses = mesesLidos.map(m => {
     const l = itens.filter(i => (i.data || "").startsWith(m)), r = doResultado(l, visao).filter(contaNoTotal);
     const soma = f => r.filter(f).reduce((s,i) => s + (i.valorCentavos||0), 0);
     return {mes: m, qtd: l.length, entrou: soma(ehEntrada), saiu: soma(i => !ehEntrada(i)),
-      semFatura: ["cartao","indiara-cartao"].filter(c => doMes.includes(c) && !l.some(i => i.area === c) && l.some(i => grupoDe(i.area) === grupoDe(c)))};
+      semFatura: ["cartao","indiara-cartao"].filter(c => areas.includes(c) && !l.some(i => i.area === c) && l.some(i => grupoDe(i.area) === grupoDe(c)))};
   });
   // tira os meses vazios do começo
   while (resumoMeses.length > 1 && !resumoMeses[0].qtd) resumoMeses.shift();
   const primeira = itens.map(i => i.data || "").filter(Boolean).sort()[0] || "";
-  resumoMeses.parcialDesde = primeira && Number(primeira.slice(8)) > 5 ? primeira : "";
-  if (!resumoMeses.some(r => r.mes === mesAberto)) mesAberto = resumoMeses[resumoMeses.length-1].mes;
-  desenharPizza(); desenharBarras(); desenharSaldos();
+  resumoMeses.parcialDesde = ehVisaoGeral(visao) && Number(primeira.slice(8)) > 5 ? primeira : "";
 }
 
-/* Tudo o que tem saldo, numa lista só. valor null = falta informar. */
-function listaSaldos(){
+/* Redesenha pizza, saldos, evolução e barras para a visão escolhida, sem ler o banco de novo. */
+function desenharGraficos(){
+  const v = $("pArea").value;
+  if (!itensMeses || !v) return;
+  const invest = AREAS_INVESTIMENTO.includes(v), comPosicao = AREAS_POSICAO.includes(v);
+  const lista = listaSaldos(v), edita = areasDaVisao(v).some(a => AREAS_POSICAO.includes(a) && minhasPerms[a] === "editar");
+  $("inTitulo").textContent = invest ? "Investimentos" : v === "mei" ? "Dinheiro da empresa" : AREAS_CONTA.includes(v) ? "Saldo da conta" : "Onde está o dinheiro";
+  show($("cPizza"), lista.length > 0 || edita || comPosicao);
+  show($("inSaldos"), lista.length > 0 || edita);
+  show($("inNovo"), edita);
+  show($("cEvolucao"), comPosicao);
+  show($("cBarras"), !invest);
+  desenharPizza(v, lista); desenharSaldos(v, lista);
+  if (comPosicao) desenharEvolucao(lista);
+  if (!invest) { resumirMeses(v); desenharBarras(v); }
+}
+
+/* O que tem saldo na visão, numa lista só. valor null = falta informar. */
+function listaSaldos(visao){
   const l = [];
-  areasLancamento().forEach(a => {
+  areasDaVisao(visao).forEach(a => {
     if (AREAS_CONTA.includes(a) && saldos[a])
-      l.push({area:a, id:"", conta:true, nome:"Saldo da conta", tipo:"conta", valor:saldos[a].valorCentavos ?? null, data:saldos[a].data});
+      l.push({area:a, id:"", conta:true, nome:"Saldo da conta", tipo:"conta", valor:saldos[a].valorCentavos ?? null, data:saldos[a].data, historico:saldos[a].historico});
     if (AREAS_POSICAO.includes(a)) Object.entries(posicoes[a] || {}).forEach(([id, p]) =>
-      l.push({area:a, id, nome:p.nome || "Sem nome", inst:p.instituicao, nota:p.nota, tipo: a === "mei" ? "mei" : (TIPOS_SALDO[p.tipo] ? p.tipo : "outros"),
-        valor: typeof p.valorCentavos === "number" ? p.valorCentavos : null, data:p.data}));
+      l.push({area:a, id, nome:p.nome || "Sem nome", inst:p.instituicao, nota:p.nota, tipo: TIPOS_SALDO[p.tipo] ? p.tipo : "outros",
+        valor: typeof p.valorCentavos === "number" ? p.valorCentavos : null, data:p.data, historico:p.historico}));
   });
   return l;
 }
+/* Todos os valores já informados de um saldo: [[data, centavos], ...] em ordem. O valor de hoje também é um ponto. */
+function pontosSaldo(p){
+  const h = Object.assign({}, p.historico);
+  if (p.valor !== null && p.data) h[p.data] = p.valor;
+  return Object.entries(h).filter(([, v]) => typeof v === "number").sort((a,b) => a[0].localeCompare(b[0]));
+}
 
-function desenharPizza(){
-  const todos = listaSaldos(), com = todos.filter(p => p.valor !== null), faltam = todos.filter(p => p.valor === null);
-  const total = com.reduce((s,p) => s + p.valor, 0), mei = com.filter(p => p.tipo === "mei").reduce((s,p) => s + p.valor, 0);
+function desenharPizza(visao, todos){
+  const com = todos.filter(p => p.valor !== null), faltam = todos.filter(p => p.valor === null);
+  const total = com.reduce((s,p) => s + p.valor, 0);
   const notas = [];
   if (faltam.length) notas.push(`<div class="aviso">Falta informar: ${esc(faltam.map(p => p.nome).join(", "))}. O total ainda não conta com ${faltam.length > 1 ? "eles" : "ele"}.</div>`);
-  if (!souMestre) notas.push(`<div class="aviso">Aqui aparece só o que foi liberado para você.</div>`);
-  if (total <= 0) { $("inPizza").innerHTML = `<div class="muted">Nenhum saldo informado ainda.${$("inNovo").classList.contains("hidden") ? "" : " Adicione o primeiro em Investimentos e saldos, no fim desta tela."}</div>` + notas.join(""); return; }
+  if (visao === "geral") {
+    const mei = [].concat(...AREAS_A_PARTE.map(a => listaSaldos(a))).reduce((s,p) => s + (p.valor || 0), 0);
+    if (mei) notas.push(`<div class="linha" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px;color:var(--txt)"><span>MEI, à parte</span><b>${brl(mei)}</b></div>
+      <div class="linha"><span>Tudo somado, com a MEI</span><span>${brl(total + mei)}</span></div>`);
+  }
+  if (total <= 0) { $("inPizza").innerHTML = `<div class="muted">Nenhum saldo informado ainda.${$("inNovo").classList.contains("hidden") ? "" : " Adicione o primeiro logo abaixo."}</div>` + notas.join(""); return; }
   const fatias = Object.keys(TIPOS_SALDO).map(t => ({t, v: com.filter(p => p.tipo === t).reduce((s,p) => s + p.valor, 0)})).filter(f => f.v > 0);
   const pct = v => { const x = v / total * 100; return x < 0.1 ? "< 0,1%" : x.toLocaleString("pt-BR", {minimumFractionDigits:1, maximumFractionDigits:1}) + "%"; };
   const C = 105, R = 102, pt = (ang, r) => (C + r * Math.sin(ang)).toFixed(2) + " " + (C - r * Math.cos(ang)).toFixed(2);
@@ -656,9 +685,8 @@ function desenharPizza(){
   const datas = com.map(p => p.data).filter(Boolean).sort();
   $("inPizza").innerHTML = `<div class="big" style="color:var(--txt)">${brl(total)}</div>
     <div class="muted">${datas.length ? (datas[0] === datas[datas.length-1] ? `Saldos de ${dataBR(datas[0])}` : `Saldos informados entre ${dataBR(datas[0])} e ${dataBR(datas[datas.length-1])}`) : ""}</div>
-    ${mei && mei < total ? `<div class="muted">Sem o dinheiro da MEI: ${brl(total - mei)}</div>` : ""}
-    <div class="pizza"><svg viewBox="0 0 210 210" role="img" aria-label="Pizza do patrimônio por tipo. Os valores estão na legenda.">${desenho}</svg>
-    <div class="leg">${fatias.map(f => `<button type="button" data-t="${f.t}"><i style="background:${TIPOS_SALDO[f.t][1]}"></i><span class="n">${esc(TIPOS_SALDO[f.t][0])}</span><span class="v">${brl(f.v)}</span><span class="p">${pct(f.v)}</span></button>`).join("")}</div></div>` + notas.join("");
+    ${com.length < 2 ? "" : `<div class="pizza"><svg viewBox="0 0 210 210" role="img" aria-label="Pizza do patrimônio por tipo. Os valores estão na legenda.">${desenho}</svg>
+    <div class="leg">${fatias.map(f => `<button type="button" data-t="${f.t}"><i style="background:${TIPOS_SALDO[f.t][1]}"></i><span class="n">${esc(TIPOS_SALDO[f.t][0])}</span><span class="v">${brl(f.v)}</span><span class="p">${pct(f.v)}</span></button>`).join("")}</div></div>`}` + notas.join("");
   const marcar = () => $("inPizza").querySelectorAll("[data-t]").forEach(el => {
     const on = el.dataset.t === fatiaAberta;
     if (el.tagName === "BUTTON") el.classList.toggle("on", on); else el.classList.toggle("apagada", !!fatiaAberta && !on);
@@ -668,50 +696,93 @@ function desenharPizza(){
   marcar();
 }
 
-function desenharBarras(){
-  const ms = resumoMeses;
-  if (!ms.some(m => m.qtd)) { $("inBarras").innerHTML = "Nada lançado nos últimos meses."; return; }
-  const W = 340, H = 190, esq = 44, topo = 10, pe = 24, alt = H - topo - pe, larg = (W - esq) / ms.length;
-  const max = Math.max(1, ...ms.map(m => Math.max(m.entrou, m.saiu))) / 100;
+const comSinal = v => (v < 0 ? "−" : "+") + brl(Math.abs(v));
+/* Medidas e linhas de fundo comuns aos gráficos de colunas (max em centavos). */
+function eixos(ms, maxCent){
+  const W = 340, H = 190, esq = 44, topo = 10, pe = 24, alt = H - topo - pe, larg = (W - esq) / ms.length, max = Math.max(1, maxCent / 100);
   const p10 = Math.pow(10, Math.floor(Math.log10(max / 3))), passo = [1,2,2.5,5,10].map(k => k * p10).find(k => k * 3 >= max) || p10 * 10;
   const linhas = [0,1,2,3].map(k => k * passo).filter((v, k) => k === 0 || v - passo < max), teto = linhas[linhas.length-1];
-  const y = v => topo + alt - v / teto * alt;
-  const rot = v => v >= 1000 ? (v / 1000).toLocaleString("pt-BR") + " mil" : v.toLocaleString("pt-BR");
-  const bl = Math.min(20, larg * .32);
-  const barra = (x, c, cor) => { const h = c / 100 / teto * alt, r = Math.min(4, h); if (!c) return "";
-    return `<path fill="${cor}" d="M${x} ${topo+alt}V${topo+alt-h+r}q0 ${-r} ${r} ${-r}h${bl-2*r}q${r} 0 ${r} ${r}V${topo+alt}Z"/>`; };
+  const y = v => topo + alt - v / teto * alt, rot = v => v >= 1000 ? (v / 1000).toLocaleString("pt-BR") + " mil" : v.toLocaleString("pt-BR");
+  const grade = linhas.map(v => `<line x1="${esq}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v ? .7 : 1}" pointer-events="none"/><text x="${esq-6}" y="${y(v)+4}" text-anchor="end">${rot(v)}</text>`).join("");
+  return {W, H, esq, topo, alt, larg, teto, grade};
+}
+function coluna(x, c, cor, bl, topo, alt, teto){
+  if (!c) return "";
+  const h = c / 100 / teto * alt, r = Math.min(4, h, bl / 2);
+  return `<path fill="${cor}" d="M${x} ${topo+alt}V${topo+alt-h+r}q0 ${-r} ${r} ${-r}h${bl-2*r}q${r} 0 ${r} ${r}V${topo+alt}Z"/>`;
+}
+
+function desenharBarras(visao){
+  const ms = resumoMeses;
+  if (!ms.some(m => m.qtd)) { $("inBarras").innerHTML = "Nada lançado nos últimos meses."; return; }
+  const {W, H, esq, topo, alt, larg, teto, grade} = eixos(ms, Math.max(...ms.map(m => Math.max(m.entrou, m.saiu)))), bl = Math.min(20, larg * .32);
+  const barra = (x, c, cor) => coluna(x, c, cor, bl, topo, alt, teto);
   $("inBarras").innerHTML = `<div class="chave"><span><i style="background:${COR_ENTRADA}"></i>Entrou</span><span><i style="background:${COR_SAIDA}"></i>Saiu</span></div>
     <div class="grafico"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Entradas e saídas por mês. Os valores estão na tabela abaixo.">
-    ${linhas.map(v => `<line x1="${esq}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v ? .7 : 1}" pointer-events="none"/><text x="${esq-6}" y="${y(v)+4}" text-anchor="end">${rot(v)}</text>`).join("")}
+    ${grade}
     ${ms.map((m, k) => { const x0 = esq + k * larg, cx = x0 + larg / 2;
       return `<g class="mes" data-m="${m.mes}"><title>${esc(mesBR(m.mes, true))}: entrou ${brl(m.entrou)}, saiu ${brl(m.saiu)}</title>
         <rect class="fundo" x="${x0+1}" y="2" width="${larg-2}" height="${H-4}" rx="6"/>${barra(cx - bl - 1, m.entrou, COR_ENTRADA)}${barra(cx + 1, m.saiu, COR_SAIDA)}
         <text x="${cx}" y="${H-8}" text-anchor="middle">${esc(mesBR(m.mes))}</text></g>`; }).join("")}
-    </svg></div><div id="inMes" aria-live="polite"></div>
+    </svg></div><div class="muted" style="margin-top:4px">Toque num mês para ver os detalhes dele logo abaixo.</div>
     <details><summary class="abre">Ver em tabela</summary><table class="tabela"><tr><th>Mês</th><th>Entrou</th><th>Saiu</th><th>Sobrou</th></tr>
     ${ms.map(m => { const r = m.entrou - m.saiu; return `<tr><td>${esc(mesBR(m.mes))}</td><td>${brl(m.entrou)}</td><td>${brl(m.saiu)}</td><td>${r < 0 ? "−" : ""}${brl(Math.abs(r))}</td></tr>`; }).join("")}</table></details>
     ${ms.some(m => m.semFatura.length) ? `<div class="aviso">Falta a fatura do cartão em ${esc(ms.filter(m => m.semFatura.length).map(m => mesBR(m.mes)).join(", "))}, então o que saiu nesses meses está menor do que o real.</div>` : ""}
     ${ms.parcialDesde ? `<div class="muted" style="margin-top:6px">Os lançamentos começam em ${dataBR(ms.parcialDesde)}, então ${esc(mesBR(ms.parcialDesde.slice(0,7)))} pode estar incompleto.</div>` : ""}
-    <div class="muted" style="margin-top:6px">${visaoInicio() === "geral" ? "Conta a casa toda, sem a MEI e sem mesada." : "Conta só as suas contas."} Investimentos e saldos ficam de fora.</div>`;
+    ${ehVisaoGeral(visao) ? `<div class="muted" style="margin-top:6px">${visao === "geral" ? "Sem a MEI e sem mesada. " : ""}Investimentos e saldos ficam de fora.</div>` : ""}`;
+  $("inBarras").querySelectorAll(".mes").forEach(g => g.onclick = () => { $("pMes").value = g.dataset.m; marcarMes(); carregarPainel(); });
+  marcarMes();
+}
+const marcarMes = () => $("inBarras").querySelectorAll(".mes").forEach(g => g.classList.toggle("on", g.dataset.m === $("pMes").value));
+
+/* Evolução: soma dos saldos no fim de cada mês. Vale o último valor informado até ali;
+   mês sem nenhuma atualização repete o anterior e aparece mais claro. */
+function desenharEvolucao(lista){
+  const series = lista.map(pontosSaldo).filter(x => x.length);
+  if (!series.length) { $("inEvolucao").innerHTML = "Aparece quando houver o primeiro saldo."; return; }
+  const inicio = series.map(x => x[0][0]).sort()[0].slice(0,7), [ano, mes] = hojeISO().split("-").map(Number);
+  let ms = [];
+  for (let k = MESES_EVOLUCAO - 1; k >= 0; k--) {
+    const t = new Date(ano, mes - 1 - k, 1), m = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0");
+    if (m < inicio) continue;
+    let total = 0, novo = false;
+    series.forEach(x => { const ate = x.filter(([d]) => d.slice(0,7) <= m); if (ate.length) total += ate[ate.length-1][1]; if (x.some(([d]) => d.startsWith(m))) novo = true; });
+    ms.push({mes:m, total, novo});
+  }
+  if (ms.length < 2) {
+    $("inEvolucao").innerHTML = ms.length ? `<div class="linha" style="color:var(--txt)"><span>${esc(mesBR(ms[0].mes, true))}</span><b>${brl(ms[0].total)}</b></div>
+      <div class="muted">Este é o primeiro mês. A cada saldo atualizado, o valor antigo fica guardado, e o gráfico aparece a partir do mês que vem.</div>` : "Nenhum saldo nos últimos 12 meses.";
+    return;
+  }
+  const {W, H, esq, topo, alt, larg, teto, grade} = eixos(ms, Math.max(...ms.map(m => m.total))), bl = Math.min(28, larg * .6), pula = ms.length > 7 ? 2 : 1;
+  $("inEvolucao").innerHTML = `<div class="grafico"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Soma dos saldos por mês. Os valores estão na tabela abaixo.">${grade}
+    ${ms.map((m, k) => { const x0 = esq + k * larg, cx = x0 + larg / 2;
+      return `<g class="mes" data-m="${m.mes}"><title>${esc(mesBR(m.mes, true))}: ${brl(m.total)}</title><rect class="fundo" x="${x0+1}" y="2" width="${larg-2}" height="${H-4}" rx="6"/>
+        <g${m.novo ? "" : ' opacity=".45"'}>${coluna(cx - bl/2, m.total, COR_EVOLUCAO, bl, topo, alt, teto)}</g>${(ms.length - 1 - k) % pula ? "" : `<text x="${cx}" y="${H-8}" text-anchor="middle">${esc(mesBR(m.mes))}</text>`}</g>`; }).join("")}
+    </svg></div><div id="evMes" aria-live="polite"></div>
+    ${ms.some(m => !m.novo) ? `<div class="muted" style="margin-top:6px">Mais claro: mês sem saldo atualizado, repete o anterior.</div>` : ""}
+    <details><summary class="abre">Ver em tabela</summary><table class="tabela"><tr><th>Mês</th><th>Total</th><th>Diferença</th></tr>
+    ${ms.map((m, k) => `<tr><td>${esc(mesBR(m.mes))} ${m.mes.slice(2,4)}</td><td>${brl(m.total)}</td><td>${k ? comSinal(m.total - ms[k-1].total) : ""}</td></tr>`).join("")}</table></details>
+    <div class="muted" style="margin-top:6px">A diferença junta rendimento, aportes e resgates.</div>`;
+  if (!ms.some(m => m.mes === mesEvolucao)) mesEvolucao = ms[ms.length-1].mes;
   const abrirMes = () => {
-    const m = ms.find(x => x.mes === mesAberto), r = m.entrou - m.saiu;
-    $("inBarras").querySelectorAll(".mes").forEach(g => g.classList.toggle("on", g.dataset.m === mesAberto));
-    $("inMes").innerHTML = `<div class="linha" style="margin-top:6px;color:var(--txt)"><b>${esc(mesBR(m.mes, true))}</b><b>${r < 0 ? "Faltou " : "Sobrou "}${brl(Math.abs(r))}</b></div>
-      <div class="muted">Entrou ${brl(m.entrou)} · Saiu ${brl(m.saiu)}</div>`;
+    const k = ms.findIndex(m => m.mes === mesEvolucao);
+    $("inEvolucao").querySelectorAll(".mes").forEach(g => g.classList.toggle("on", g.dataset.m === mesEvolucao));
+    $("evMes").innerHTML = `<div class="linha" style="margin-top:6px;color:var(--txt)"><b>${esc(mesBR(ms[k].mes, true))}</b><b>${brl(ms[k].total)}</b></div>`
+      + (k ? `<div class="muted">${comSinal(ms[k].total - ms[k-1].total)} em relação a ${esc(mesBR(ms[k-1].mes))}</div>` : "");
   };
-  $("inBarras").querySelectorAll(".mes").forEach(g => g.onclick = () => { mesAberto = g.dataset.m; abrirMes(); });
+  $("inEvolucao").querySelectorAll(".mes").forEach(g => g.onclick = () => { mesEvolucao = g.dataset.m; abrirMes(); });
   abrirMes();
 }
 
-function desenharSaldos(){
-  const l = listaSaldos();
+function desenharSaldos(visao, l){
   if (!l.length) { $("inLista").innerHTML = "Nenhum saldo informado ainda."; return; }
   const areas = [...new Set(l.map(p => p.area))];
   $("inLista").innerHTML = areas.map(a => {
     const doA = l.filter(p => p.area === a).sort((x,y) => (y.valor ?? -1) - (x.valor ?? -1)), soma = doA.reduce((s,p) => s + (p.valor || 0), 0);
-    return `<div class="linha" style="margin-top:14px;color:var(--txt)"><b>${esc(nomeArea(a))}</b><b>${doA.length > 1 ? brl(soma) : ""}</b></div>`
+    return (areas.length < 2 ? "" : `<div class="linha" style="margin-top:14px;color:var(--txt)"><b>${esc(nomeArea(a))}</b><b>${doA.length > 1 ? brl(soma) : ""}</b></div>`)
       + doA.map(p => `<div class="pos" data-area="${esc(a)}" data-id="${esc(p.id)}"><div class="item" style="color:var(--txt)"><div class="d"><b>${esc(p.nome)}</b>
-        ${p.inst ? `<span class="tag">${esc(p.inst)}</span>` : ""}${p.conta || a === "mei" ? "" : `<span class="tag">${esc(TIPOS_SALDO[p.tipo][0])}</span>`}${p.valor !== null && p.data ? `<span class="tag">em ${esc(dataBR(p.data))}</span>` : ""}${p.nota ? `<div class="muted" style="font-size:13px">${esc(p.nota)}</div>` : ""}</div>
+        ${p.inst ? `<span class="tag">${esc(p.inst)}</span>` : ""}${p.conta ? "" : `<span class="tag">${esc(TIPOS_SALDO[p.tipo][0])}</span>`}${p.valor !== null && p.data ? `<span class="tag">em ${esc(dataBR(p.data))}</span>` : ""}${p.nota ? `<div class="muted" style="font-size:13px">${esc(p.nota)}</div>` : ""}</div>
         <div class="v">${p.valor === null ? `<span class="falta">Falta informar</span>` : brl(p.valor)}</div></div>
         ${minhasPerms[a] === "editar" ? `<details><summary class="abre">Atualizar</summary>
           <div class="row"><div><label>Saldo (R$)</label><input type="text" class="sValor" inputmode="decimal" value="${p.valor === null ? "" : (p.valor/100).toFixed(2).replace(".", ",")}"></div>
@@ -727,14 +798,19 @@ function desenharSaldos(){
       if (v === null || !data) { msg(q(".sMsg"), "Confira o valor e a data.", "err"); return; }
       q(".sSalvar").disabled = true;
       try {
-        if (p.conta) await base.child(`areas/${area}/saldo`).update({valorCentavos: v, data});
-        else await base.child(`areas/${area}/posicoes/${id}`).update({valorCentavos: v, data, nota: q(".sNota").value.trim().slice(0,100) || null, autor: eu.uid, atualizadoEm: firebase.database.ServerValue.TIMESTAMP});
-        msg($("psMsg"), `${p.nome}: ${brl(v)} em ${dataBR(data)}.`, "ok");
+        // O valor antigo fica no histórico, na data dele. Data anterior à atual só completa o histórico.
+        const antigo = p.valor !== null && p.data, passado = antigo && data < p.data;
+        const mud = {["historico/" + data]: v};
+        if (antigo && p.data !== data) mud["historico/" + p.data] = p.valor;
+        if (!passado) Object.assign(mud, {valorCentavos: v, data}, p.conta ? {} : {nota: q(".sNota").value.trim().slice(0,100) || null});
+        if (!p.conta) Object.assign(mud, {autor: eu.uid, atualizadoEm: firebase.database.ServerValue.TIMESTAMP});
+        await base.child(p.conta ? `areas/${area}/saldo` : `areas/${area}/posicoes/${id}`).update(mud);
+        msg($("psMsg"), `${p.nome}: ${brl(v)} em ${dataBR(data)}.${passado ? " Guardado no histórico; o saldo atual continua o mesmo." : ""}`, "ok");
         carregarInicio();
       } catch (e) { q(".sSalvar").disabled = false; msg(q(".sMsg"), "Não deu para salvar. Confira a internet e a sua permissão nesta área.", "err"); }
     };
     if (q(".sApagar")) q(".sApagar").onclick = async () => {
-      if (!confirm(`Apagar "${p.nome}" da lista de saldos? Não dá para desfazer.`)) return;
+      if (!confirm(`Apagar "${p.nome}" e todo o histórico dele? Não dá para desfazer. Se você só resgatou tudo, atualize o saldo para 0, e a evolução continua certa.`)) return;
       try { await base.child(`areas/${area}/posicoes/${id}`).remove(); carregarInicio(); }
       catch (e) { msg(q(".sMsg"), "Não deu para apagar.", "err"); }
     };
@@ -757,7 +833,7 @@ $("fPos").onsubmit = async ev => {
   if (txt && v === null) { msg($("psMsg"), "Confira o valor.", "err"); return; }
   const nova = {nome, tipo: $("psTipo").value, instituicao: $("psInst").value.trim().slice(0,40), data: $("psData").value || hojeISO(),
     autor: eu.uid, atualizadoEm: firebase.database.ServerValue.TIMESTAMP};
-  if (v !== null) nova.valorCentavos = v;
+  if (v !== null) { nova.valorCentavos = v; nova.historico = {[nova.data]: v}; }
   if ($("psNota").value.trim()) nova.nota = $("psNota").value.trim().slice(0,100);
   try {
     await base.child(`areas/${area}/posicoes`).push(nova);
@@ -768,11 +844,17 @@ $("fPos").onsubmit = async ev => {
 };
 
 /* ---------- PAINEL DO MÊS ---------- */
-$("pMes").onchange = carregarPainel;
-$("pArea").onchange = carregarPainel;
+$("pMes").onchange = () => { marcarMes(); carregarPainel(); };
+$("pArea").onchange = () => {
+  const v = $("pArea").value;
+  $("inSaldos").open = AREAS_POSICAO.includes(v);   // na área de investimento a lista já vem aberta
+  if ([...$("psArea").options].some(o => o.value === v)) $("psArea").value = v;
+  msg($("psMsg"), "");
+  carregarPainel(); desenharGraficos();
+};
 
-/* Saldo real da conta: gravado à mão em areas/{area}/saldo = {valorCentavos, data}
-   (vem do extrato; não é calculado pelos lançamentos). */
+/* Saldo real da conta: areas/{area}/saldo = {valorCentavos, data, historico}
+   (informado por alguém, a partir do extrato; não é calculado pelos lançamentos). */
 let saldos = {};
 let ouvintesGeral = [];
 let ultimos = {itens: [], area: ""};
@@ -787,10 +869,6 @@ function carregarPainel(){
   const visao = ehVisaoGeral(area);
   const areasLer = !visao ? [area]
     : areasLancamento().filter(a => escopoVisao(area).includes(a) || (area === "geral" && AREAS_A_PARTE.includes(a)));
-  areasLer.forEach(a => base.child("areas/" + a + "/saldo").get()
-    .then(sn => { if (sn.exists()) { saldos[a] = sn.val(); redesenhar(); } }).catch(() => {}));
-  if (AREAS_POSICAO.includes(area)) base.child("areas/" + area + "/posicoes").get()
-    .then(sn => { posicoes[area] = sn.val() || {}; redesenhar(); }).catch(() => {});
   if (visao) {
     const porArea = {};
     const redesenharGeral = () => {
@@ -875,8 +953,6 @@ function desenharPainel(itens, area){
   desenharLista(itens, area);
 }
 
-function redesenhar(){ if (ultimos.area) desenharResumoGeral(ultimos.itens, ultimos.area); }
-
 function desenharResumoGeral(todosItens, area){
   const geral = ehVisaoGeral(area), casa = area === "geral";
   const res = doResultado(todosItens, area).filter(contaNoTotal);
@@ -941,21 +1017,7 @@ function desenharResumoGeral(todosItens, area){
         + `<div class="muted">Entradas ${brl(e)} · Saídas ${brl(sd)}</div>`;
     });
 
-    if (escopoVisao(area).some(a => !minhasPerms[a]))
-      html += `<div class="aviso">Esta visão mostra só o que foi liberado para você, então os totais podem estar incompletos.</div>`;
   }
-  const contas = (geral ? areasLancamento().filter(a => escopoVisao(area).includes(a)) : [area]).filter(a => saldos[a]);
-  contas.forEach(a => {
-    const sd = saldos[a];
-    html += `<div class="linha" ${sep}>`
-      + `<span>Saldo real · ${esc(nomeArea(a))} em ${esc(String(sd.data||"").split("-").reverse().join("/"))}</span>`
-      + `<b>${brl(sd.valorCentavos||0)}</b></div>`;
-  });
-  if (AREAS_POSICAO.includes(area)) {
-    const ps = listaSaldos().filter(p => p.area === area);
-    if (ps.length) html += `<div class="linha" ${sep}><span>Saldo informado nesta área (${ps.length} ${ps.length > 1 ? "itens" : "item"}, na aba Início)</span><b>${brl(ps.reduce((s,p) => s + (p.valor || 0), 0))}</b></div>`;
-  }
-  if (contas.length) html += `<div class="muted" style="margin-top:4px">O saldo real é o que está no banco, acumulado dos meses anteriores. O resultado acima é só o deste mês.</div>`;
   $("pGeral").innerHTML = html;
 }
 
@@ -973,7 +1035,7 @@ function desenharLista(todos, area){
   $("pLista").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
     const it = ultimos.itens.find(x => x.id === b.dataset.del && x.area === b.dataset.area) || {};
     if (!confirm(`Apagar "${it.descricao || it.categoria || "lançamento"}" de ${brl(it.valorCentavos||0)}? Não dá para desfazer.`)) return;
-    try { await base.child(`areas/${b.dataset.area}/lancamentos/${b.dataset.del}`).remove(); }
+    try { await base.child(`areas/${b.dataset.area}/lancamentos/${b.dataset.del}`).remove(); carregarInicio(); }
     catch (e) { alert("Não deu para apagar: sem permissão."); }
   });
 }
