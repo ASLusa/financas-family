@@ -24,7 +24,7 @@ body{background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,-apple-system
 .chips{display:flex;gap:7px;flex-wrap:wrap}
 .chips button{padding:8px 13px;border-radius:99px;font-size:15px;font-weight:500;background:rgba(255,255,255,.16);color:#fff;min-height:40px}
 .chips button.on{background:#fff;color:#14161a;font-weight:700}
-#heroi{margin-top:16px}#heroi .rot{font-size:15px}
+#heroi{margin-top:16px}#heroi:empty{display:none}#heroi .rot{font-size:15px}
 #heroi .num{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums}
 #heroi .barra{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;margin:12px 0 8px}#heroi .barra i{display:block}
 #heroi .leg{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:14px}#heroi .leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
@@ -697,7 +697,7 @@ function movimentos(){
   $("mLista").innerHTML = l.length ? l.slice(0, 400).map(i => {
     const f = efeito(i, esp), entra = noSaldo(i) > 0, cab = i.data !== dia ? `<div class="dia">${dataBR(i.data)}</div>` : ""; dia = i.data;
     const nota = empresaForaDoLugar(i) ? "da empresa, não soma aqui" : !f ? "entre contas, não soma" : ehEstorno(i) ? "devolvido" : "";
-    return cab + `<button type="button" class="toque" data-area="${esc(i.area)}" data-id="${esc(i.id)}"><span><b>${esc(limpa(i.descricao) || catBase(i))}</b><span class="muted">${esc([catBase(i) === PENDENTE ? "Sem categoria" : catBase(i), nomeConta(i.area), detalhe(i.descricao), nota].filter(Boolean).join(" · "))}</span></span><span class="v ${entra ? "mais" : ""}">${entra ? "+" : ""}${brl(i.valorCentavos || 0)}</span></button>`; }).join("")
+    return cab + `<button type="button" class="toque" data-area="${esc(i.area)}" data-id="${esc(i.id)}"><span><b>${esc(limpa(i.descricao) || catBase(i))}</b><span class="muted">${esc([catBase(i) === PENDENTE ? "Sem categoria" : ehEstorno(i) && ENTRADAS.includes(catBase(i)) ? "Estornos e descontos" : catBase(i), nomeConta(i.area), detalhe(i.descricao), nota].filter(Boolean).join(" · "))}</span></span><span class="v ${entra ? "mais" : ""}">${entra ? "+" : ""}${brl(i.valorCentavos || 0)}</span></button>`; }).join("")
     + (l.length > 400 ? `<div class="nota">Mostrando os 400 mais novos.</div>` : "") : `<div class="muted" style="padding:14px 0">${filtro === "pend" ? "Nada para classificar." : "Nada por aqui."}</div>`;
   $("mLista").querySelectorAll(".toque").forEach(b => b.onclick = () => folhaEditar(b.dataset.area, b.dataset.id));
 }
