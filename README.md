@@ -42,7 +42,7 @@ Metas: `areas/projeto-{id}/info` e `/contribuicoes`; a lista fica em `areas/proj
 As chaves das áreas são as mesmas desde o começo, então lançamentos e permissões antigos continuam valendo. As regras do banco não mudaram com os espaços (`regras-database.json` traz as regras com duas adições opcionais: índice por data e checagem do formato).
 
 ## Voltar à versão anterior
-A versão de antes dos espaços está na marca `antes-dos-espacos` do Git. Nenhum dado antigo foi convertido. Lançamentos novos com "Estorno: X" ou "Transferência enviada" apareceriam nela como gasto comum.
+A versão de antes dos espaços está no histórico do Git, no commit `923c4d6`. Nenhum dado antigo foi convertido. Lançamentos novos com "Estorno: X" ou "Transferência enviada" apareceriam nela como gasto comum.
 
 ## Instalar no celular
 Android, no Chrome: menu ⋮ > Instalar app. iPhone, no Safari: Compartilhar > Adicionar à Tela de Início. O `sw.js` só guarda a página para abrir sem internet; os dados ficam no Firebase.
