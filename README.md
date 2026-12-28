@@ -51,7 +51,7 @@ Saldo real da conta: informado à mão, a partir do extrato (veja Tela Início).
 
 ## Tela Início
 O antigo Painel e a primeira aba Início viraram uma tela só. Os gráficos seguem o que está em "O que ver":
-- **Geral da casa:** pizza dos saldos de todos (sem a MEI, que aparece numa linha à parte com o total somado) e barras de entradas e saídas dos últimos 6 meses.
+- **Geral da casa:** pizza dos saldos das contas e dos Investimentos da família. Os investimentos pessoais de cada um nunca entram aqui, nem para o mestre (lista `AREAS_INVEST_PESSOAL`): nem na pizza, nem na lista, nem nos totais, nem no bloco Investimentos no mês. A MEI aparece numa linha à parte, com o total somado, para quem tem acesso a ela e barras de entradas e saídas dos últimos 6 meses.
 - **Geral de cada pessoa:** o mesmo, só com as contas e os investimentos dela. Quem só vê as contas de uma pessoa não vê a opção Geral da casa.
 - **Área de investimento:** pizza por tipo, lista de saldos já aberta e evolução mês a mês.
 - **MEI:** saldo, evolução e barras próprios, fora da casa.

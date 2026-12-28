@@ -359,12 +359,15 @@ const ehAreaProjeto = a => a.startsWith(PREFIXO_PROJETO);
 const PESSOAS = ["Alex","Indiara","Pedro","Sophia"];
 const AREAS_A_PARTE = ["mei"];
 const AREAS_INVESTIMENTO = ["investimentos","investimentos-pessoais","indiara-investimentos","pedro-investimentos","sophia-investimentos"];
+/* Investimentos pessoais nunca entram no Geral da casa, nem para o mestre: só no Geral da própria pessoa
+   e na área dela. No Geral da casa entra só "Investimentos da família". */
+const AREAS_INVEST_PESSOAL = AREAS_INVESTIMENTO.filter(a => a !== "investimentos");
 const ehInvest = i => AREAS_INVESTIMENTO.includes(i.area);
 const ehVisaoGeral = v => v === "geral" || String(v).startsWith("pessoa:");
 const nomeVisao = v => v === "geral" ? "Geral da casa" : "Geral · " + String(v).slice(7);
 /* Todas as áreas da visão, com ou sem permissão (areasDaVisao dá só as que a pessoa pode ver). */
 function escopoVisao(v){
-  if (v === "geral") return Object.keys(AREAS).filter(a => !AREAS_A_PARTE.includes(a));
+  if (v === "geral") return Object.keys(AREAS).filter(a => !AREAS_A_PARTE.includes(a) && !AREAS_INVEST_PESSOAL.includes(a));
   return ((GRUPOS_AREAS.find(g => g[0] === String(v).slice(7)) || [])[1]) || [];
 }
 
