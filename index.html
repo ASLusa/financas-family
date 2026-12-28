@@ -354,7 +354,7 @@ const AREA_LISTA_PROJETOS = "projetos";
 const ehAreaProjeto = a => a.startsWith(PREFIXO_PROJETO);
 /* Visões gerais do painel (calculadas, sem área própria no banco):
    "Geral da casa" junta todas as pessoas e a Família; "Geral · Pessoa" junta as áreas
-   daquela pessoa. A MEI fica sempre à parte. Os investimentos aparecem separados dos
+   daquela pessoa. A MEI só aparece na visão dela, nunca nas gerais. Os investimentos aparecem separados dos
    gastos e não entram no resultado do mês. */
 const PESSOAS = ["Alex","Indiara","Pedro","Sophia"];
 const AREAS_A_PARTE = ["mei"];
@@ -668,11 +668,6 @@ function desenharPizza(visao, todos){
   const total = com.reduce((s,p) => s + p.valor, 0);
   const notas = [];
   if (faltam.length) notas.push(`<div class="aviso">Falta informar: ${esc(faltam.map(p => p.nome).join(", "))}. O total ainda não conta com ${faltam.length > 1 ? "eles" : "ele"}.</div>`);
-  if (visao === "geral") {
-    const mei = [].concat(...AREAS_A_PARTE.map(a => listaSaldos(a))).reduce((s,p) => s + (p.valor || 0), 0);
-    if (mei) notas.push(`<div class="linha" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px;color:var(--txt)"><span>MEI, à parte</span><b>${brl(mei)}</b></div>
-      <div class="linha"><span>Tudo somado, com a MEI</span><span>${brl(total + mei)}</span></div>`);
-  }
   if (total <= 0) { $("inPizza").innerHTML = `<div class="muted">Nenhum saldo informado ainda.${$("inNovo").classList.contains("hidden") ? "" : " Adicione o primeiro logo abaixo."}</div>` + notas.join(""); return; }
   const fatias = Object.keys(TIPOS_SALDO).map(t => ({t, v: com.filter(p => p.tipo === t).reduce((s,p) => s + p.valor, 0)})).filter(f => f.v > 0);
   const pct = v => { const x = v / total * 100; return x < 0.1 ? "< 0,1%" : x.toLocaleString("pt-BR", {minimumFractionDigits:1, maximumFractionDigits:1}) + "%"; };
@@ -871,7 +866,7 @@ function carregarPainel(){
   if (!area || !mes) { desenharPainel([], area); return; }
   const visao = ehVisaoGeral(area);
   const areasLer = !visao ? [area]
-    : areasLancamento().filter(a => escopoVisao(area).includes(a) || (area === "geral" && AREAS_A_PARTE.includes(a)));
+    : areasLancamento().filter(a => escopoVisao(area).includes(a));
   if (visao) {
     const porArea = {};
     const redesenharGeral = () => {
@@ -904,7 +899,7 @@ function carregarPainel(){
 }
 
 /* O que entra no resultado (entradas − saídas) e nas categorias de uma visão.
-   Numa visão geral: sem investimentos (aparecem à parte), sem a MEI (à parte) e,
+   Numa visão geral: sem investimentos (aparecem à parte), sem a MEI (só na visão dela) e,
    no Geral da casa, sem a mesada (só passa de uma conta da família para outra). */
 function doResultado(itens, area){
   if (!ehVisaoGeral(area)) return itens;
@@ -960,7 +955,6 @@ function desenharResumoGeral(todosItens, area){
   const geral = ehVisaoGeral(area), casa = area === "geral";
   const res = doResultado(todosItens, area).filter(contaNoTotal);
   const soma = (lista, f) => lista.filter(f).reduce((s,i) => s + (i.valorCentavos||0), 0);
-  const sinal = v => (v < 0 ? "−" : "+") + brl(Math.abs(v));
   const sep = `style="margin-top:8px;border-top:1px solid var(--line);padding-top:10px"`;
   let html = "";
   if (geral) {
@@ -1010,14 +1004,6 @@ function desenharResumoGeral(todosItens, area){
     ["cartao","indiara-cartao"].filter(c => escopoVisao(area).includes(c) && minhasPerms[c]).forEach(c => {
       if (todosItens.length && !todosItens.some(i => i.area === c) && todosItens.some(i => grupoDe(i.area) === grupoDe(c)))
         html += `<div class="aviso">A fatura de ${esc(nomeArea(c))} deste mês ainda não foi lançada, então o resultado está sem esses gastos.</div>`;
-    });
-
-    if (casa) AREAS_A_PARTE.filter(a => minhasPerms[a]).forEach(a => {
-      const doA = todosItens.filter(i => i.area === a && contaNoTotal(i));
-      if (!doA.length) return;
-      const e = soma(doA, ehEntrada), sd = soma(doA, i => !ehEntrada(i));
-      html += `<div class="linha" ${sep}><span>${esc(nomeArea(a))}, à parte</span><b>${sinal(e - sd)}</b></div>`
-        + `<div class="muted">Entradas ${brl(e)} · Saídas ${brl(sd)}</div>`;
     });
 
   }

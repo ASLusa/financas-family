@@ -22,7 +22,7 @@ Nenhuma chave mudou com a reorganização, então os lançamentos e as permissõ
 Categorias: "Bichos de estimação" é um gasto. "Mesada recebida" é a entrada da mesada na área do filho. "Pagamento de fatura", "Transferência entre contas", "Aporte em investimento" e "Resgate de investimento" (lista `CATEGORIAS_TRANSFERENCIA`) são dinheiro que só muda de lugar: aparecem na lista, mas não somam nas contas. Numa área de investimento, aporte e resgate são o próprio movimento.
 
 Visões gerais do painel (calculadas na hora, sem área própria no banco e sem copiar lançamentos):
-- "Geral da casa": todas as pessoas e a Família, com o resultado do mês, a divisão por pessoa e o total por categoria (por exemplo, Bichos de estimação somando o cartão do Alex e a conta do Pedro). A mesada não entra, porque só passa de uma conta da família para outra. A MEI aparece à parte.
+- "Geral da casa": todas as pessoas e a Família, com o resultado do mês, a divisão por pessoa e o total por categoria (por exemplo, Bichos de estimação somando o cartão do Alex e a conta do Pedro). A mesada não entra, porque só passa de uma conta da família para outra. A MEI não aparece.
 - "Geral · Alex", "Geral · Indiara", "Geral · Pedro", "Geral · Sophia": as áreas daquela pessoa juntas. Aqui a mesada conta: gasto de quem paga, entrada do filho que recebe.
 - Em todas: os investimentos aparecem num bloco à parte (aplicado, resgatado, rendeu) e não entram no resultado; os gastos do cartão contam pela fatura; transferências, aportes e resgates lançados nas contas não somam; as contribuições aos projetos não entram.
 - Cada pessoa só vê o que o mestre liberou, sem aviso.
@@ -31,7 +31,7 @@ Uma área sem permissão não aparece para a pessoa em lugar nenhum.
 
 Investimentos: a área antiga `investimentos` virou "Investimentos da família" (mesma chave, então o que já estava gravado e as permissões já marcadas continuam valendo para ela). "Investimentos pessoais" (`investimentos-pessoais`) é nova e começa sem acesso para todos.
 
-MEI: área `mei`, com as categorias Receita da MEI (entrada) e Despesas da MEI (gasto). No Geral da casa ela não entra no resultado: aparece numa linha à parte (lista `AREAS_A_PARTE`).
+MEI: área `mei`, com as categorias Receita da MEI (entrada) e Despesas da MEI (gasto). O dinheiro da empresa só aparece na visão MEI: nenhuma visão geral mostra saldo, total ou lançamento dela (lista `AREAS_A_PARTE`).
 
 Pendentes: a aba lista tudo o que está na categoria Outros (ou sem categoria conhecida), de todos os meses, nas áreas em que a pessoa pode editar. Escolhe a categoria, completa a descrição se quiser, e salva; o lançamento sai da lista. O número na aba mostra quantos faltam. Só a categoria e a descrição são gravadas.
 
@@ -51,7 +51,7 @@ Saldo real da conta: informado à mão, a partir do extrato (veja Tela Início).
 
 ## Tela Início
 O antigo Painel e a primeira aba Início viraram uma tela só. Os gráficos seguem o que está em "O que ver":
-- **Geral da casa:** pizza dos saldos das contas e dos Investimentos da família. Os investimentos pessoais de cada um nunca entram aqui, nem para o mestre (lista `AREAS_INVEST_PESSOAL`): nem na pizza, nem na lista, nem nos totais, nem no bloco Investimentos no mês. A MEI aparece numa linha à parte, com o total somado, para quem tem acesso a ela e barras de entradas e saídas dos últimos 6 meses.
+- **Geral da casa:** pizza dos saldos das contas e dos Investimentos da família. Os investimentos pessoais de cada um nunca entram aqui, nem para o mestre (lista `AREAS_INVEST_PESSOAL`): nem na pizza, nem na lista, nem nos totais, nem no bloco Investimentos no mês. A MEI também não entra, nem como linha à parte. Embaixo, barras de entradas e saídas dos últimos 6 meses.
 - **Geral de cada pessoa:** o mesmo, só com as contas e os investimentos dela. Quem só vê as contas de uma pessoa não vê a opção Geral da casa.
 - **Área de investimento:** pizza por tipo, lista de saldos já aberta e evolução mês a mês.
 - **MEI:** saldo, evolução e barras próprios, fora da casa.
