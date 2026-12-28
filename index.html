@@ -95,11 +95,12 @@ summary{cursor:pointer;color:var(--acc);font-size:15px;font-weight:600;padding:9
        areas/{area}/saldo = {valorCentavos, data, historico}: último saldo conferido. O app soma o que veio depois.
        areas/{area}/posicoes/{id}: investimentos e caixinhas {nome, tipo, instituicao, valorCentavos, data, nota, historico}
        areas/{area}/fixas/{id} = {nome, valorCentavos, dia, entrada, categoria, autor, pular:{'AAAA-MM':true}}
-       areas/plano = {reservaPct, desde:'AAAA-MM', anuais:{id:{nome, valorCentavos, mes, desde, pago:{'AAAA-MM':true}}}}:
+       areas/plano = {reservaPct, reservaExtras:false = não vale para 13º e férias, desde:'AAAA-MM', anuais:{id:{nome, valorCentavos, mes, desde, pago:{'AAAA-MM':true}}}}:
          o que sai do cálculo antes do valor para gastar. Só o mestre lê (ninguém recebe permissão nesta área).
          pessoais/{area}/{id}:true = a família vê só o valor; usadoEmCasa/{id} = parte do empréstimo devolvido gasta na casa.
-       areas/visao-casa = {itens, limites:{mesCentavos, semanaCentavos, em}, previsao, temReserva, em}: cópia só dos gastos da conta e do
-         cartão do mestre, escrita pelo app dele. É o que a família lê no lugar da conta: sem salário, saldo ou transferências.
+       areas/visao-casa = {itens, entradas:{'AAAA-MM':centavos}, limites:{mesCentavos, semanaCentavos, em}, previsao, temReserva, em}: cópia dos gastos da
+         conta e do cartão do mestre, escrita pelo app dele. É o que a família lê no lugar da conta: sem salário, saldo ou transferências.
+         entradas = só o total do mês que vai para a casa, já sem a reserva pessoal; só existe nos meses em que a reserva vale.
        areas/avisos/itens/{id}: gasto que alguém avisou e o mestre ainda não confirmou.
        areas/projeto-{id}/info e /contribuicoes, areas/projetos/itens: metas (veja METAS).
      Nenhum dado financeiro fica neste arquivo. Quem decide o acesso são as regras do banco.
@@ -437,12 +438,20 @@ function contaAnual(f, m){
 /* Já gastou: marcado à mão, ou há no mês um gasto com o mesmo nome. */
 const anualPago = (f, m) => (f.pago || {})[m] || doMes(itensDe(areasDe("Casa")), m).some(i => { const p = palavras(f.nome), d = palavras(limpa(i.descricao)); return p.length && noSaldo(i) < 0 && !(catBase(i) in TRANSFERENCIAS) && p.every(x => d.includes(x)); });
 const anuaisAVencer = m => souMestre ? anuais().map(f => contaAnual(f, m)).filter(c => c && c.noMes && !anualPago(c.f, m)).map(c => ({nome:c.f.nome, v:c.f.valorCentavos, data:m + "-" + p2(ultimoDia(m)), anual:c.f, obs:c.antes ? brl(c.antes) + " já separados" : ""})) : [];
-function reservas(m, renda){
-  const ativa = !!plano().reservaPct && m >= (plano().desde || ""), daConta = areasDe("Casa").filter(a => !ehInvest(a)), itens = doMes(itensDe(daConta), m);
+const reservaVale = m => !!plano().reservaPct && m >= (plano().desde || "");
+const reservaDe = (renda, extras) => Math.round((renda - (plano().reservaExtras === false ? extras : 0)) * plano().reservaPct / 100);
+/* O que entrou para a casa no mês: as entradas do mestre sem a reserva pessoal, mais o empréstimo devolvido que foi usado na casa.
+   Sem reserva valendo não há valor, porque ele seria o salário inteiro. */
+function entrouParaCasa(m){
+  if (!reservaVale(m)) return null;
+  const x = resumo(doMes(itensDe(OCULTAS), m).filter(i => i.data <= hojeISO()), "Casa"); return x.entrou - reservaDe(x.entrou, x.extras) + x.usado;
+}
+function reservas(m, renda, extras = 0){
+  const ativa = reservaVale(m), daConta = areasDe("Casa").filter(a => !ehInvest(a)), itens = doMes(itensDe(daConta), m);
   const soma = c => itens.filter(i => i.categoria === c).reduce((s, i) => s + i.valorCentavos, 0);
   // O que já foi investido no mês sem contar o que veio da empresa.
   const investido = Math.max(0, soma("Aporte em investimento") - soma("Resgate de investimento") - soma("Retirada recebida") - soma(DEVOLUCAO) + itens.filter(i => i.categoria === DEVOLUCAO).reduce((s, i) => s + usadoNaCasa(i), 0));
-  const obrig = ativa ? Math.round(renda * plano().reservaPct / 100) : 0, contas = anuais().map(f => contaAnual(f, m)).filter(Boolean);
+  const obrig = ativa ? reservaDe(renda, extras) : 0, contas = anuais().map(f => contaAnual(f, m)).filter(Boolean);
   const doAno = contas.filter(c => !c.noMes).reduce((s, c) => s + c.parte, 0), volta = contas.filter(c => c.noMes).reduce((s, c) => s + c.antes, 0);
   const metas = Object.keys(projetos).filter(p => !projetos[p].arquivado && projetos[p].metaCentavos && projetos[p].prazo >= m).reduce((s, p) => {
     const pj = projetos[p], x = somaProjeto(p), neste = x.lista.filter(c => (c.data || "").startsWith(m)).reduce((t, c) => t + (c.valorCentavos || 0) * (c.tipo === "retirada" ? -1 : 1), 0);
@@ -454,8 +463,8 @@ function livre(e){
   const areas = areasDe(e), m = hojeISO().slice(0, 7), hoje = hojeISO();
   const r = resumo(doMes(itensDe(areas), m).filter(i => i.data <= hoje), e), falta = aVencer(areas, m).concat(e === "Casa" ? anuaisAVencer(m) : []);
   const vencer = falta.filter(x => !x.entrada).reduce((s, x) => s + x.v, 0), receber = falta.filter(x => x.entrada).reduce((s, x) => s + x.v, 0);
-  const res = e === "Casa" && souMestre ? reservas(m, r.entrou + receber) : {total:0, volta:0};
-  return {m, entrou:r.entrou, receber, saiu:r.saiu, usado:r.usado, vencer, guardar:res.total, volta:res.volta, livre: r.entrou + receber + r.usado + res.volta - r.saiu - vencer - res.total,
+  const res = e === "Casa" && souMestre ? reservas(m, r.entrou + receber, r.extras) : {total:0, volta:0};
+  return {m, entrou:r.entrou, extras:r.extras, receber, saiu:r.saiu, usado:r.usado, vencer, guardar:res.total, volta:res.volta, livre: r.entrou + receber + r.usado + res.volta - r.saiu - vencer - res.total,
     pronto: souMestre && fixasDe(areas).some(f => f.entrada)};
 }
 
@@ -498,7 +507,8 @@ function montarVisao(){
     itens[i.area + "__" + i.id] = x;
   });
   const previsao = {}; [0, 1, 2].forEach(k => { const m = somaMes(m0, k); aVencer(OCULTAS, m).filter(x => !x.entrada && !x.item).forEach((x, n) => { const y = {nome:x.area ? "Fatura do cartão do Alex" : x.nome, v:x.v, data:x.data}; if (x.obs) y.obs = x.obs; previsao[m + "_" + p2(n)] = y; }); });
-  return {itens, previsao, temReserva: !!(plano().reservaPct || anuais().length)};
+  const entradas = {}; if (plano().desde) for (let m = plano().desde; m <= m0; m = somaMes(m, 1)) { const v = entrouParaCasa(m); if (v !== null) entradas[m] = v; }
+  return {itens, previsao, entradas, temReserva: !!(plano().reservaPct || anuais().length)};
 }
 const ordenado = o => o && typeof o === "object" ? "{" + Object.keys(o).sort().map(k => k + ":" + ordenado(o[k])).join() + "}" : JSON.stringify(o ?? null);
 let esperaVisao = 0;
@@ -508,7 +518,7 @@ function sincronizarVisao(){
     if (!souMestre || vendo || faltaLer.size || erroLer) return;
     const novo = montarVisao(), tem = visao(), mud = {};
     const cmp = (cam, a, b) => new Set(Object.keys(a).concat(Object.keys(b))).forEach(k => { if (ordenado(a[k]) !== ordenado(b[k])) mud[cam + "/" + k] = a[k] ?? null; });
-    cmp("itens", novo.itens, tem.itens || {}); cmp("previsao", novo.previsao, tem.previsao || {});
+    cmp("itens", novo.itens, tem.itens || {}); cmp("previsao", novo.previsao, tem.previsao || {}); cmp("entradas", novo.entradas, tem.entradas || {});
     if (novo.temReserva !== !!tem.temReserva) mud.temReserva = novo.temReserva;
     if (tem.em !== hojeISO()) mud.em = hojeISO();
     if (Object.keys(mud).length) try { await base.child("areas/" + AREA_VISAO).update(mud); } catch (e) { console.warn("visão", e); }
@@ -741,10 +751,11 @@ function cartaoLimite(){
 /* O que está separado neste mês, ou no primeiro mês em que a reserva vale. */
 function cartaoReservas(){
   const m0 = hojeISO().slice(0, 7), comeca = [plano().reservaPct ? plano().desde || m0 : "", ...anuais().map(f => f.desde || m0)].filter(Boolean).sort()[0], m = comeca && comeca > m0 ? comeca : m0;
-  const x = m === m0 ? livre("Casa") : null, renda = x ? x.entrou + x.receber : fixasDe(areasDe("Casa")).filter(f => f.entrada && !(f.pular || {})[m]).reduce((s, f) => s + f.valorCentavos, 0), r = reservas(m, renda);
+  const x = m === m0 ? livre("Casa") : null, renda = x ? x.entrou + x.receber : fixasDe(areasDe("Casa")).filter(f => f.entrada && !(f.pular || {})[m]).reduce((s, f) => s + f.valorCentavos, 0), r = reservas(m, renda, x ? x.extras : 0), casa = entrouParaCasa(m0);
   const l = (t, v) => v ? `<div class="linha"><span>${t}</span><span class="v">${brl(v)}</span></div>` : "";
   return `<div class="card"><h2>${r.tem ? "Reservado antes de gastar" : "Separe antes de gastar"}</h2>${r.tem ? `<div class="big">${brl(r.total)}</div><div class="muted">${m === m0 ? "Neste mês" : `A partir de ${esc(nomeMes(m))}`}. Só você vê.</div>
-    ${l(`Reserva obrigatória (${plano().reservaPct || 0}%)`, r.obrig)}${l("Investido além da reserva", Math.max(0, r.investido - r.obrig))}${l("Gastos do ano", r.doAno)}${l("Metas com prazo", r.metas)}`
+    ${l(`Reserva obrigatória (${plano().reservaPct || 0}%)`, r.obrig)}${l("Investido além da reserva", Math.max(0, r.investido - r.obrig))}${l("Gastos do ano", r.doAno)}${l("Metas com prazo", r.metas)}
+    ${casa === null ? "" : `<div class="linha" style="border-top:1px solid var(--line)"><span>Entrou para a casa até hoje<span class="muted" style="display:block">É o que a família vê como entrada</span></span><span class="v">${brl(casa)}</span></div>`}`
     : `<div class="muted">Tire do cálculo a parte que vai para investir e os gastos do ano, como IPVA e Natal.</div>`}
     <button type="button" class="sec full" id="iRes">${r.tem ? "Mudar reservas" : "Escolher reservas"}</button></div>`;
 }
@@ -778,12 +789,13 @@ function barras(itens){
   for (let k = MESES_BARRAS - 1; k >= 0; k--) { const m = somaMes(m0, -k); ms.push(Object.assign({m}, resumo(doMes(itens, m), esp))); }
   while (ms.length > 1 && !ms[0].qtd) ms.shift();
   if (!ms.some(x => x.qtd)) return `<div class="muted">Nada lançado nos últimos meses.</div>`;
-  const soSaiu = limitado && esp === "Casa"; if (soSaiu) ms.forEach(x => x.entrou = 0);
+  const lim = limitado && esp === "Casa", ent = visao().entradas || {}; if (lim) ms.forEach(x => { x.temEntrada = x.m in ent; x.entrou = x.temEntrada ? x.entrou + ent[x.m] : 0; });
+  const soSaiu = lim && !ms.some(x => x.temEntrada);
   const {W, H, esq, larg, grade, coluna} = eixos(ms.length, Math.max(...ms.map(x => Math.max(x.entrou, x.saiu)))), bl = Math.min(20, larg * .32), s = ms.find(x => x.m === mes);
-  return `<div class="chave">${soSaiu ? "" : `<span><i class="cor" style="background:var(--g3)"></i>Entrou</span>`}<span><i class="cor" style="background:var(--g2)"></i>Saiu</span></div>
+  return `<div class="chave">${soSaiu ? "" : `<span><i class="cor" style="background:var(--g3)"></i>${lim ? "Entrou para a casa" : "Entrou"}</span>`}<span><i class="cor" style="background:var(--g2)"></i>Saiu</span></div>
     <div class="grafico"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Entradas e saídas por mês">${grade}${ms.map((x, k) => { const x0 = esq + k * larg, cx = x0 + larg / 2;
-      return `<g class="mes ${x.m === mes ? "on" : ""}" data-m="${x.m}"><title>${esc(nomeMes(x.m))}: ${soSaiu ? "" : `entrou ${brl(x.entrou)}, `}saiu ${brl(x.saiu)}</title><rect class="fundo" x="${x0+1}" y="2" width="${larg-2}" height="${H-4}" rx="6"/>${soSaiu ? "" : coluna(cx - bl - 1, x.entrou, "--g3", bl)}${coluna(soSaiu ? cx - bl / 2 : cx + 1, x.saiu, "--g2", bl)}<text x="${cx}" y="${H-8}" text-anchor="middle">${esc(nomeMes(x.m, true))}</text></g>`; }).join("")}</svg></div>
-    ${s && soSaiu ? `<div class="linha"><b>${esc(nomeMes(s.m))}</b><span class="v">Saiu ${brl(s.saiu)}</span></div><div class="muted">Aqui aparecem só os gastos. O salário e o saldo do Alex não aparecem.</div>` : s ? `<div class="linha"><b>${esc(nomeMes(s.m))}</b><span class="v">${s.m === m0 && s.sobrou < 0 ? "Ainda em andamento" : (s.sobrou >= 0 ? "Sobrou " : "Faltou ") + brl(Math.abs(s.sobrou))}</span></div><div class="muted">Entrou ${brl(s.entrou)} e saiu ${brl(s.saiu + s.retirada)}${s.m === m0 ? " até agora" : ""}.${s.extras ? ` Das entradas, ${brl(s.extras)} são extras, como 13º e férias.` : ""}${s.usado ? ` Mais ${brl(s.usado)} do empréstimo devolvido, usados na casa.` : ""}</div>` : ""}`;
+      return `<g class="mes ${x.m === mes ? "on" : ""}" data-m="${x.m}"><title>${esc(nomeMes(x.m))}: ${soSaiu || lim && !x.temEntrada ? "" : `entrou ${lim ? "para a casa " : ""}${brl(x.entrou)}, `}saiu ${brl(x.saiu)}</title><rect class="fundo" x="${x0+1}" y="2" width="${larg-2}" height="${H-4}" rx="6"/>${soSaiu ? "" : coluna(cx - bl - 1, x.entrou, "--g3", bl)}${coluna(soSaiu ? cx - bl / 2 : cx + 1, x.saiu, "--g2", bl)}<text x="${cx}" y="${H-8}" text-anchor="middle">${esc(nomeMes(x.m, true))}</text></g>`; }).join("")}</svg></div>
+    ${s && lim ? (s.temEntrada ? `<div class="linha"><b>${esc(nomeMes(s.m))}</b></div><div class="linha"><span>Entrou para a casa</span><span class="v mais">${brl(s.entrou)}</span></div><div class="linha"><span>Saiu</span><span class="v">${brl(s.saiu)}</span></div><div class="muted">Isto não é tudo o que entrou: a reserva pessoal do Alex e dinheiro de investimento devolvido ficam de fora. A diferença entre os dois não é o que ainda dá para gastar. Para isso, use o limite.</div>` : `<div class="linha"><b>${esc(nomeMes(s.m))}</b><span class="v">Saiu ${brl(s.saiu)}</span></div><div class="muted">Neste mês aparecem só os gastos. As entradas e o saldo do Alex não aparecem.</div>`) : s ? `<div class="linha"><b>${esc(nomeMes(s.m))}</b><span class="v">${s.m === m0 && s.sobrou < 0 ? "Ainda em andamento" : (s.sobrou >= 0 ? "Sobrou " : "Faltou ") + brl(Math.abs(s.sobrou))}</span></div><div class="muted">Entrou ${brl(s.entrou)} e saiu ${brl(s.saiu + s.retirada)}${s.m === m0 ? " até agora" : ""}.${s.extras ? ` Das entradas, ${brl(s.extras)} são extras, como 13º e férias.` : ""}${s.usado ? ` Mais ${brl(s.usado)} do empréstimo devolvido, usados na casa.` : ""}</div>` : ""}`;
 }
 function pontosSaldo(p){
   const h = Object.assign({}, p.historico); if (p.valor !== null && p.data) h[p.data] = p.valor;
@@ -1052,15 +1064,17 @@ function folhaAnual(f = {}){
 }
 function cartaoMaisReservas(){
   const on = esp === "Casa" && souMestre; show($("cReservas"), on); if (!on) return;
-  if ($("cReservas").contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+  if ($("cReservas").contains(document.activeElement) && document.activeElement.tagName === "INPUT" && document.activeElement.type !== "checkbox") return;
   const l = anuais(), m0 = hojeISO().slice(0, 7), falta = ANUAIS_COMUNS.filter(n => !l.some(f => palavras(n).every(p => palavras(f.nome).includes(p))));
   $("cReservas").innerHTML = `<h2>Reservas</h2><div class="muted">Saem do cálculo antes do valor para gastar. Só você vê.</div>
     <h3>Reserva obrigatória</h3><div class="row"><div><label for="rPct">Parte do que entra (%)</label><input type="text" id="rPct" inputmode="decimal" value="${plano().reservaPct || ""}" placeholder="Ex.: 10"></div><div><label for="rDesde">A partir de</label><input type="month" id="rDesde" value="${plano().desde || comecoReserva()}"></div></div>
+    <label class="marca"><input type="checkbox" id="rExt" ${plano().reservaExtras === false ? "" : "checked"}> Vale também para 13º e férias</label>
+    <div class="nota">Com a reserva valendo, a família vê quanto entrou para a casa, já sem esta parte. A tela dela diz que há uma reserva sua, sem o valor.</div>
     <button type="button" class="sec full" id="rOk">Salvar</button><div id="rMsg"></div>
     <h3>Gastos do ano</h3>${l.map((f, k) => { const c = contaAnual(f, m0 < (f.desde || "") ? f.desde : m0); return `<button type="button" class="toque ${k ? "" : "semborda"}" data-anual="${k}"><span><b>${esc(f.nome)}</b><span class="muted">${MESES[f.mes - 1]} · ${brl(c.parte)} por mês</span></span><span class="v">${brl(f.valorCentavos)}</span></button>`; }).join("")}
     ${falta.length ? `<div class="op" style="margin-top:8px">${falta.map(n => `<button type="button" data-comum="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}<button type="button" class="sec full" id="aNovo">Adicionar outro</button>`;
   $("rOk").onclick = async () => { const t = $("rPct").value.trim().replace("%", "").replace(",", "."), n = t ? Number(t) : 0, d = $("rDesde").value; if (!(n >= 0 && n <= 80) || !d) { msg($("rMsg"), "Confira a porcentagem e o mês.", "err"); return; }
-    try { await base.child(`areas/${AREA_PLANO}`).update({reservaPct:n || null, desde:d}); $("rOk").focus(); msg($("rMsg"), "Salvo.", "ok"); } catch (e) { msg($("rMsg"), naoSalvou, "err"); } };
+    try { await base.child(`areas/${AREA_PLANO}`).update({reservaPct:n || null, desde:d, reservaExtras:$("rExt").checked ? null : false}); $("rOk").focus(); msg($("rMsg"), "Salvo.", "ok"); } catch (e) { msg($("rMsg"), naoSalvou, "err"); } };
   $("cReservas").querySelectorAll("[data-anual]").forEach(b => b.onclick = () => folhaAnual(l[b.dataset.anual]));
   $("cReservas").querySelectorAll("[data-comum]").forEach(b => b.onclick = () => folhaAnual({nome:b.dataset.comum, mes:{"Dia das Crianças":10, "Natal":12, "Material escolar":2}[b.dataset.comum]}));
   $("aNovo").onclick = () => folhaAnual();
@@ -1418,7 +1432,7 @@ async function carregarPessoas(){
     const chaves = [].concat(...Object.keys(AREAS).map(a => a === "investimentos" ? [a, ...proj] : [a])).filter(a => mestre || !OCULTAS.includes(a));
     // A conta e o cartão do mestre são uma escolha só: nada, a cópia dos gastos, ou tudo.
     const meus = perms[uid] || {}, comoVe = meus[AREA_VISAO] ? "gastos" : meus["conta-santander"] || meus.cartao ? "tudo" : "";
-    const bloco = mestre ? "" : `<div class="perm"><span>Conta e cartão do Alex</span><select data-visao="${esc(uid)}">${[["","Sem acesso"],["gastos","Só os gastos"],["tudo","Tudo, com salário"]].map(([v, t]) => `<option value="${v}" ${v === comoVe ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+    const bloco = mestre ? "" : `<div class="perm"><span>Conta e cartão do Alex</span><select data-visao="${esc(uid)}">${[["","Sem acesso"],["gastos","Gastos e entradas da casa"],["tudo","Tudo, com salário"]].map(([v, t]) => `<option value="${v}" ${v === comoVe ? "selected" : ""}>${t}</option>`).join("")}</select></div>
       <div class="perm"><span>Avisar gastos para eu confirmar</span><select data-uid="${esc(uid)}" data-area="${AREA_AVISOS}"><option value="">Não</option><option value="editar" ${meus[AREA_AVISOS] ? "selected" : ""}>Sim</option></select></div>
       <button type="button" class="sec small" data-como="${esc(uid)}" style="margin-top:6px">Ver como ${esc(String(m.nome || "a pessoa").split(" ")[0])}</button>`;
     let grupoAnt = "";

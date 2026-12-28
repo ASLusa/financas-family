@@ -59,10 +59,12 @@ Android, no Chrome: menu ⋮ > Instalar app. iPhone, no Safari: Compartilhar > A
 - A retirada da empresa que cai na conta pessoal muda o saldo, mas não conta como salário nem como dinheiro para gastar.
 
 ## O que a família vê
-- Em Mais > Quem vê o quê, "Conta e cartão do Alex" tem três escolhas: sem acesso, só os gastos, ou tudo.
-- "Só os gastos" dá acesso à área `visao-casa`, uma cópia que o app do mestre escreve com os gastos e o valor real. Entradas, saldo e transferências não entram na cópia, e a pessoa perde o acesso à conta e ao cartão no banco. A cópia se atualiza quando o mestre abre o app.
+- Em Mais > Quem vê o quê, "Conta e cartão do Alex" tem três escolhas: sem acesso, gastos e entradas da casa, ou tudo.
+- "Gastos e entradas da casa" dá acesso à área `visao-casa`, uma cópia que o app do mestre escreve com os gastos e o valor real. Salário, saldo e transferências não entram na cópia, e a pessoa perde o acesso à conta e ao cartão no banco. A cópia se atualiza quando o mestre abre o app.
 - Lançamento marcado como pessoal aparece para a família como "Gasto pessoal do Alex", com o valor e sem a descrição.
 - O limite da família (semana e mês) fica em `visao-casa/limites`. Conta a compra no dia em que foi feita; contas fixas e parcelas antigas ficam de fora.
 - `avisos`: gasto que alguém avisou. O mestre escolhe a conta e confirma, ou tira se já estiver lançado. Até lá, o valor já desconta do limite.
 - "Ver como" mostra ao mestre a tela da pessoa, sem deixar mudar nada.
 - "Devolução de empréstimo" não é entrada. Só a parte marcada como usada na casa conta como dinheiro para gastar.
+- "Entrou para a casa" é um total por mês: as entradas do mestre sem a reserva pessoal, mais a parte do empréstimo devolvido usada na casa. Só existe nos meses em que a Reserva obrigatória vale, porque sem ela o total seria o salário inteiro. A tela diz que não é tudo o que entrou.
+- `reservaExtras: false` tira 13º e férias da conta da reserva; aí eles entram inteiros no total da casa.
