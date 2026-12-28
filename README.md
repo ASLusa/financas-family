@@ -18,18 +18,19 @@ App de controle financeiro da família, em HTML único. Login com Google e dados
 
 Nenhuma chave mudou com a reorganização, então os lançamentos e as permissões continuam iguais. As áreas novas começam sem acesso; o mestre vê e edita todas, e só ele muda as permissões.
 
-Categorias: "Bichos de estimação" é um gasto. "Mesada recebida" é a entrada da mesada na área do filho. "Pagamento de fatura" e "Transferência entre contas" (lista `CATEGORIAS_TRANSFERENCIA`) são dinheiro que só muda de lugar: aparecem na lista, mas não somam em lugar nenhum.
+Categorias: "Bichos de estimação" é um gasto. "Mesada recebida" é a entrada da mesada na área do filho. "Pagamento de fatura", "Transferência entre contas", "Aporte em investimento" e "Resgate de investimento" (lista `CATEGORIAS_TRANSFERENCIA`) são dinheiro que só muda de lugar: aparecem na lista, mas não somam nas contas. Numa área de investimento, aporte e resgate são o próprio movimento.
 
-Painel:
-- "Visão geral da casa": as áreas de Alex, Indiara e Família. A MEI e as áreas dos filhos aparecem em linhas à parte, para a mesada não contar duas vezes; para quem só vê as próprias áreas, elas entram normalmente.
-- "Todas as pessoas, por categoria": soma todas as áreas que a pessoa vê, menos a MEI, sem a mesada (que só passa de uma conta para outra). Serve para ver, por exemplo, o total de Bichos de estimação somando o cartão do Alex e a conta do Pedro.
-- Os gastos do cartão contam pela fatura; o débito da fatura na conta não é lançado ou fica em "Pagamento de fatura". As contribuições aos projetos não entram em nenhum total do painel.
+Visões gerais do painel (calculadas na hora, sem área própria no banco e sem copiar lançamentos):
+- "Geral da casa": todas as pessoas e a Família, com o resultado do mês, a divisão por pessoa e o total por categoria (por exemplo, Bichos de estimação somando o cartão do Alex e a conta do Pedro). A mesada não entra, porque só passa de uma conta da família para outra. A MEI aparece à parte.
+- "Geral · Alex", "Geral · Indiara", "Geral · Pedro", "Geral · Sophia": as áreas daquela pessoa juntas. Aqui a mesada conta: gasto de quem paga, entrada do filho que recebe.
+- Em todas: os investimentos aparecem num bloco à parte (aplicado, resgatado, rendeu) e não entram no resultado; os gastos do cartão contam pela fatura; transferências, aportes e resgates lançados nas contas não somam; as contribuições aos projetos não entram.
+- Cada pessoa só vê o que o mestre liberou. Quando a visão tem áreas que a pessoa não vê, aparece o aviso de que os totais podem estar incompletos, sem dizer quais.
 
 Uma área sem permissão não aparece para a pessoa em lugar nenhum.
 
 Investimentos: a área antiga `investimentos` virou "Investimentos da família" (mesma chave, então o que já estava gravado e as permissões já marcadas continuam valendo para ela). "Investimentos pessoais" (`investimentos-pessoais`) é nova e começa sem acesso para todos.
 
-MEI: área `mei`, com as categorias Receita da MEI (entrada) e Despesas da MEI (gasto). Na Visão geral ela não entra no resultado da casa: aparece numa linha à parte (lista `AREAS_FORA_DA_GERAL`).
+MEI: área `mei`, com as categorias Receita da MEI (entrada) e Despesas da MEI (gasto). No Geral da casa ela não entra no resultado: aparece numa linha à parte (lista `AREAS_A_PARTE`).
 
 Pendentes: a aba lista tudo o que está na categoria Outros (ou sem categoria conhecida), de todos os meses, nas áreas em que a pessoa pode editar. Escolhe a categoria, completa a descrição se quiser, e salva; o lançamento sai da lista. O número na aba mostra quantos faltam. Só a categoria e a descrição são gravadas.
 
@@ -39,9 +40,9 @@ Permissão por projeto: cada projeto é uma área própria no banco (`areas/proj
 
 Troca do formato antigo: na primeira vez que o mestre abre esta versão, o app copia os projetos e contribuições do formato antigo (todos juntos em `areas/projetos`) para uma área por projeto, e troca a permissão antiga "Projetos e reservas" de cada pessoa pela mesma permissão em cada projeto, para ninguém ganhar nem perder acesso. Os dados antigos ficam guardados, marcados com `migrado`.
 
-Entradas: o banco só guarda valores positivos, então o que separa entrada de gasto é a categoria. As categorias Salário, Rendimentos, Outras entradas e Entradas extras (lista `CATEGORIAS_ENTRADA`) contam como entrada. Numa área com entradas, o painel mostra o saldo do mês (entradas menos saídas). Entradas extras (13º, férias, estornos, valores avulsos) aparecem à parte na Visão geral, com o resultado do mês sem elas.
+Entradas: o banco só guarda valores positivos, então o que separa entrada de gasto é a categoria. As categorias Salário, Rendimentos, Outras entradas e Entradas extras (lista `CATEGORIAS_ENTRADA`) contam como entrada. Numa área com entradas, o painel mostra o saldo do mês (entradas menos saídas). Entradas extras (13º, férias, estornos, valores avulsos) aparecem à parte nas visões gerais, com o resultado do mês sem elas.
 
-Visão geral da casa: mostra entradas, saídas de cada área, gastos do cartão pelo mês da fatura e o resultado do mês. O débito da fatura na conta não é lançado, para o cartão não contar duas vezes. Se o mês não tem fatura lançada, o painel avisa. A lista de lançamentos pode ser filtrada por categoria.
+Nas visões gerais, os gastos do cartão contam pelo mês da fatura. O débito da fatura na conta não é lançado, para o cartão não contar duas vezes. Se o mês não tem fatura lançada, o painel avisa. A lista de lançamentos pode ser filtrada por categoria.
 
 Apagar: só os lançamentos feitos à mão no app mostram o botão, e ele pede confirmação com a descrição e o valor. Os importados de fatura ou extrato não podem ser apagados pelo app.
 

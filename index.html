@@ -292,21 +292,32 @@ const grupoDe = a => (GRUPOS_AREAS.find(([, ks]) => ks.includes(a)) || ["Outras"
 const PREFIXO_PROJETO = "projeto-";
 const AREA_LISTA_PROJETOS = "projetos";
 const ehAreaProjeto = a => a.startsWith(PREFIXO_PROJETO);
-/* Áreas que ficam fora do resultado da casa na Visão geral (aparecem à parte).
-   A mesada que sai da conta da casa entra na área do filho: contar as duas seria duplicar.
-   Para quem só vê áreas desta lista (por exemplo, um filho), elas entram normalmente. */
-const AREAS_FORA_DA_GERAL = ["mei","mesada-pedro","pedro-investimentos","mesada-sophia","sophia-investimentos"];
-const foraDaGeralPara = a => AREAS_FORA_DA_GERAL.includes(a)
-  && areasLancamento().some(x => !AREAS_FORA_DA_GERAL.includes(x));
+/* Visões gerais do painel (calculadas, sem área própria no banco):
+   "Geral da casa" junta todas as pessoas e a Família; "Geral · Pessoa" junta as áreas
+   daquela pessoa. A MEI fica sempre à parte. Os investimentos aparecem separados dos
+   gastos e não entram no resultado do mês. */
+const PESSOAS = ["Alex","Indiara","Pedro","Sophia"];
+const AREAS_A_PARTE = ["mei"];
+const AREAS_INVESTIMENTO = ["investimentos","investimentos-pessoais","indiara-investimentos","pedro-investimentos","sophia-investimentos"];
+const ehInvest = i => AREAS_INVESTIMENTO.includes(i.area);
+const ehVisaoGeral = v => v === "geral" || String(v).startsWith("pessoa:");
+const nomeVisao = v => v === "geral" ? "Geral da casa" : "Geral · " + String(v).slice(7);
+/* Todas as áreas que a visão deveria ter, com ou sem permissão (para avisar quando o total é parcial). */
+function escopoVisao(v){
+  if (v === "geral") return Object.keys(AREAS).filter(a => !AREAS_A_PARTE.includes(a));
+  return ((GRUPOS_AREAS.find(g => g[0] === String(v).slice(7)) || [])[1]) || [];
+}
 
 const CATEGORIAS = ["Mercado","Combustível","Farmácia","Contas da casa","Escola",
   "Saúde","Lazer","Assinaturas","Vestuário","Bichos de estimação","Mesada","Carro","Impostos","Família",
   "Despesas da MEI","Outros"];
 /* Dinheiro que só muda de lugar dentro da família: não soma como gasto nem como entrada
    em lugar nenhum (por exemplo, o débito da fatura na conta, se for lançado). */
-const CATEGORIAS_TRANSFERENCIA = ["Pagamento de fatura","Transferência entre contas"];
-const contaNoTotal = i => !CATEGORIAS_TRANSFERENCIA.includes(i.categoria);
-/* A mesada sai da conta de um e entra na do filho: na visão "Todas as pessoas" ela não conta. */
+const CATEGORIAS_TRANSFERENCIA = ["Pagamento de fatura","Transferência entre contas","Aporte em investimento","Resgate de investimento"];
+/* Numa área de investimento, aporte e resgate são o próprio movimento: lá eles contam. */
+const contaNoTotal = i => !CATEGORIAS_TRANSFERENCIA.includes(i.categoria) || AREAS_INVESTIMENTO.includes(i.area);
+/* A mesada sai da conta de um e entra na do filho: no Geral da casa ela não conta.
+   No Geral de cada pessoa ela conta (gasto de quem paga, entrada de quem recebe). */
 const CATEGORIAS_MESADA = ["Mesada","Mesada recebida"];
 /* Categoria que manda o lançamento para a aba Pendentes. */
 const CATEGORIA_PENDENTE = "Outros";
@@ -447,10 +458,10 @@ function opcoesAgrupadas(areas){
 function montarSelects(){
   const areas = areasLancamento();
   const editaveis = areas.filter(a => minhasPerms[a] === "editar");
-  const temTodos = areas.some(a => AREAS_FORA_DA_GERAL.includes(a) && a !== "mei")
-    && areas.some(a => !AREAS_FORA_DA_GERAL.includes(a));
-  $("pArea").innerHTML = (areas.length > 1 ? `<option value="geral">Visão geral da casa</option>` : "")
-    + (temTodos ? `<option value="todos">Todas as pessoas, por categoria</option>` : "")
+  const pessoas = PESSOAS.filter(p => escopoVisao("pessoa:" + p).some(a => minhasPerms[a]));
+  $("pArea").innerHTML = (areas.length > 1
+      ? `<optgroup label="Visões gerais"><option value="geral">Geral da casa</option>`
+        + pessoas.map(p => `<option value="pessoa:${esc(p)}">Geral · ${esc(p)}</option>`).join("") + `</optgroup>` : "")
     + opcoesAgrupadas(areas)
     || `<option value="">Nenhuma área liberada</option>`;
   $("lArea").innerHTML = opcoesAgrupadas(editaveis);
@@ -476,7 +487,6 @@ $("pArea").onchange = carregarPainel;
 let saldos = {};
 let ouvintesGeral = [];
 let ultimos = {itens: [], area: ""};
-let foraDaGeral = [];    // lançamentos do mês das áreas que ficam à parte (MEI)
 $("pFiltro").onchange = () => desenharLista(ultimos.itens, ultimos.area);
 
 function carregarPainel(){
@@ -484,28 +494,20 @@ function carregarPainel(){
   ouvintesGeral.forEach(o => o.off()); ouvintesGeral = [];
   const area = $("pArea").value, mes = $("pMes").value;
   $("pFiltro").value = "";
-  foraDaGeral = [];
   if (!area || !mes) { desenharPainel([], area); return; }
-  const todasPessoas = area === "todos";
-  const areasLer = area === "geral" ? areasLancamento()
-    : todasPessoas ? areasLancamento().filter(a => a !== "mei") : [area];
+  const visao = ehVisaoGeral(area);
+  const areasLer = !visao ? [area]
+    : areasLancamento().filter(a => escopoVisao(area).includes(a) || (area === "geral" && AREAS_A_PARTE.includes(a)));
   areasLer.forEach(a => base.child("areas/" + a + "/saldo").get()
     .then(sn => { if (sn.exists()) { saldos[a] = sn.val(); redesenhar(); } }).catch(() => {}));
-  if (area === "geral" || todasPessoas) {
+  if (visao) {
     const porArea = {};
     const redesenharGeral = () => {
       const todos = [].concat(...Object.values(porArea));
       todos.sort((a,b) => (b.data||"").localeCompare(a.data||"") || (b.criadoEm||0)-(a.criadoEm||0));
-      // A MEI (e outras áreas de fora) não entra no resultado da casa: aparece à parte.
-      if (todasPessoas) {
-        // Todo mundo junto, sem a MEI e sem a mesada (que só passa de uma conta para outra).
-        foraDaGeral = [];
-        desenharPainel(todos.filter(i => !CATEGORIAS_MESADA.includes(i.categoria)), "todos");
-        return;
-      }
-      foraDaGeral = todos.filter(i => foraDaGeralPara(i.area));
-      desenharPainel(todos.filter(i => !foraDaGeralPara(i.area)), "geral");
+      desenharPainel(todos, area);
     };
+    if (!areasLer.length) { desenharPainel([], area); return; }
     areasLer.forEach(a => {
       const q = base.child("areas/" + a + "/lancamentos").orderByChild("data").startAt(mes + "-01").endAt(mes + "-31");
       ouvintesGeral.push(q);
@@ -529,16 +531,24 @@ function carregarPainel(){
     err => { $("pLista").innerHTML = `<div class="msg err">Sem permissão para ler esta área.</div>`; });
 }
 
+/* O que entra no resultado (entradas − saídas) e nas categorias de uma visão.
+   Numa visão geral: sem investimentos (aparecem à parte), sem a MEI (à parte) e,
+   no Geral da casa, sem a mesada (só passa de uma conta da família para outra). */
+function doResultado(itens, area){
+  if (!ehVisaoGeral(area)) return itens;
+  return itens.filter(i => !ehInvest(i) && !AREAS_A_PARTE.includes(i.area)
+    && !(area === "geral" && CATEGORIAS_MESADA.includes(i.categoria)));
+}
+
 function desenharPainel(itens, area){
-  const somam = itens.filter(contaNoTotal);
+  const doRes = doResultado(itens, area);
+  const somam = doRes.filter(contaNoTotal);
   const entradas = somam.filter(ehEntrada).reduce((s,i) => s + (i.valorCentavos||0), 0);
   const saidas = somam.filter(i => !ehEntrada(i)).reduce((s,i) => s + (i.valorCentavos||0), 0);
   ultimos = {itens, area};
-  const todasPessoas = area === "todos";
-  const geral = area === "geral" || todasPessoas;
-  const qtd = itens.length ? `${itens.length} lançamento${itens.length>1?"s":""} em ${todasPessoas ? "todas as pessoas" : geral ? "todas as áreas da casa" : nomeArea(area)}` : "Nenhum lançamento";
-  $("pTitulo").textContent = todasPessoas ? "Todas as pessoas: entradas − saídas do mês"
-    : geral ? "Resultado do mês da casa (entradas − todas as saídas)"
+  const geral = ehVisaoGeral(area);
+  const qtd = itens.length ? `${itens.length} lançamento${itens.length>1?"s":""} em ${geral ? nomeVisao(area) : nomeArea(area)}` : "Nenhum lançamento";
+  $("pTitulo").textContent = geral ? nomeVisao(area) + ": resultado do mês (entradas − saídas)"
     : entradas > 0 ? "Saldo do mês (entradas − saídas)" : "Total do mês";
   desenharResumoGeral(itens, area);
   if (entradas > 0 || geral) {
@@ -550,14 +560,14 @@ function desenharPainel(itens, area){
   }
 
   const porCat = {};
-  itens.forEach(i => porCat[i.categoria||"Outros"] = (porCat[i.categoria||"Outros"]||0) + (i.valorCentavos||0));
-  const transf = c => CATEGORIAS_TRANSFERENCIA.includes(c);
+  doRes.forEach(i => porCat[i.categoria||"Outros"] = (porCat[i.categoria||"Outros"]||0) + (i.valorCentavos||0));
+  const transf = c => CATEGORIAS_TRANSFERENCIA.includes(c) && !(!geral && AREAS_INVESTIMENTO.includes(area));
   const cats = Object.entries(porCat).sort((a,b) => (transf(a[0]) - transf(b[0]))
     || (CATEGORIAS_ENTRADA.includes(b[0]) - CATEGORIAS_ENTRADA.includes(a[0])) || b[1]-a[1]);
   const maior = cats.length ? cats[0][1] : 1;
   const abertas = new Set([...$("pCats").querySelectorAll("details[open]")].map(d => d.dataset.cat));
   $("pCats").innerHTML = cats.length ? cats.map(([c,v]) => {
-    const doCat = itens.filter(i => (i.categoria||"Outros") === c);
+    const doCat = doRes.filter(i => (i.categoria||"Outros") === c);
     return `<details class="cat" data-cat="${esc(c)}" ${abertas.has(c) ? "open" : ""}><summary>
     <div class="top"><span>${esc(c)} <span class="muted">(${doCat.length})${transf(c) ? " · não soma" : ""}</span></span><span>${CATEGORIAS_ENTRADA.includes(c) ? "+" : ""}${brl(v)}</span></div>
     <div class="bar"><i style="width:${Math.max(3, Math.round(v/maior*100))}%${entradas > 0 && !CATEGORIAS_ENTRADA.includes(c) ? ";background:var(--warn)" : ""}"></i></div></summary>
@@ -568,51 +578,85 @@ function desenharPainel(itens, area){
     : "Nada lançado neste mês.";
 
   const atual = $("pFiltro").value;
+  const catsLista = [...new Set(itens.map(i => i.categoria || "Outros"))];
   $("pFiltro").innerHTML = `<option value="">Todas as categorias</option>`
-    + cats.map(([c]) => `<option ${c===atual?"selected":""}>${esc(c)}</option>`).join("");
+    + catsLista.map(c => `<option ${c===atual?"selected":""}>${esc(c)}</option>`).join("");
   desenharLista(itens, area);
 }
 
 function redesenhar(){ if (ultimos.area) desenharResumoGeral(ultimos.itens, ultimos.area); }
 
 function desenharResumoGeral(todosItens, area){
-  const geral = area === "geral" || area === "todos";
-  const itens = todosItens.filter(contaNoTotal);
-  const soma = f => itens.filter(f).reduce((s,i) => s + (i.valorCentavos||0), 0);
+  const geral = ehVisaoGeral(area), casa = area === "geral";
+  const res = doResultado(todosItens, area).filter(contaNoTotal);
+  const soma = (lista, f) => lista.filter(f).reduce((s,i) => s + (i.valorCentavos||0), 0);
+  const sinal = v => (v < 0 ? "−" : "+") + brl(Math.abs(v));
+  const sep = `style="margin-top:8px;border-top:1px solid var(--line);padding-top:10px"`;
   let html = "";
   if (geral) {
-    const temCartao = itens.some(i => i.area === "cartao");
-    const temOutros = itens.some(i => i.area !== "cartao");
-    html += `<div style="margin-top:12px">`
-      + `<div class="linha"><span>Entradas</span><span style="color:var(--acc)">+${brl(soma(ehEntrada))}</span></div>`;
-    const areasSaida = [...new Set(itens.filter(i => !ehEntrada(i)).map(i => i.area))];
-    areasSaida.forEach(a => html += `<div class="linha"><span>${/cartao/.test(a) ? esc(nomeArea(a)) + " (pela fatura do mês)" : "Saídas · " + esc(nomeArea(a))}</span>`
-      + `<span>−${brl(soma(i => i.area === a && !ehEntrada(i)))}</span></div>`);
-    const extras = soma(i => CATEGORIAS_EXTRA.includes(i.categoria));
+    html += `<div style="margin-top:12px"><div class="linha"><span>Entradas</span><span style="color:var(--acc)">+${brl(soma(res, ehEntrada))}</span></div>`;
+    if (casa) {
+      // Por pessoa (e Família): entradas e saídas de cada uma.
+      PESSOAS.concat(["Família"]).forEach(g => {
+        const doG = res.filter(i => grupoDe(i.area) === g);
+        if (!doG.length) return;
+        const e = soma(doG, ehEntrada), sd = soma(doG, i => !ehEntrada(i));
+        html += `<div class="linha"><span>${esc(g)}</span><span>${e ? `<span style="color:var(--acc)">+${brl(e)}</span> · ` : ""}−${brl(sd)}</span></div>`;
+      });
+    } else {
+      const areasSaida = [...new Set(res.filter(i => !ehEntrada(i)).map(i => i.area))];
+      areasSaida.forEach(a => html += `<div class="linha"><span>${/cartao/.test(a) ? esc(nomeArea(a)) + " (pela fatura do mês)" : "Saídas · " + esc(nomeArea(a))}</span>`
+        + `<span>−${brl(soma(res, i => i.area === a && !ehEntrada(i)))}</span></div>`);
+    }
+    const extras = soma(res, i => CATEGORIAS_EXTRA.includes(i.categoria));
     if (extras > 0) {
-      const sem = soma(i => ehEntrada(i) && !CATEGORIAS_EXTRA.includes(i.categoria)) - soma(i => !ehEntrada(i));
-      html += `<div class="linha" style="margin-top:6px;border-top:1px solid var(--line);padding-top:8px"><span>Entradas extras do mês (13º, férias, estornos…)</span><span style="color:var(--acc)">+${brl(extras)}</span></div>`
+      const sem = soma(res, i => ehEntrada(i) && !CATEGORIAS_EXTRA.includes(i.categoria)) - soma(res, i => !ehEntrada(i));
+      html += `<div class="linha" ${sep}><span>Entradas extras do mês (13º, férias, estornos…)</span><span style="color:var(--acc)">+${brl(extras)}</span></div>`
         + `<div class="linha"><span>Resultado sem as entradas extras</span><b>${sem < 0 ? "−" : ""}${brl(Math.abs(sem))}</b></div>`;
     }
     html += `</div>`;
-    if (temCartao) html += `<div class="muted" style="margin-top:6px">O débito da fatura na conta não entra (ou fica em "Pagamento de fatura", que não soma), para o cartão não contar duas vezes.</div>`;
-    if (area === "todos") html += `<div class="muted" style="margin-top:4px">Aqui entram todas as pessoas que você vê, sem a MEI e sem a mesada, que só passa de uma conta para outra. As contribuições aos projetos não entram.</div>`;
-    if (temOutros && !temCartao && minhasPerms["cartao"])
-      html += `<div class="aviso">A fatura do cartão deste mês ainda não foi lançada, então o resultado está sem os gastos do cartão.</div>`;
-    AREAS_FORA_DA_GERAL.filter(a => minhasPerms[a] && foraDaGeralPara(a)).forEach(a => {
-      const doA = foraDaGeral.filter(i => i.area === a);
-      if (!doA.length) return;
-      const e = doA.filter(ehEntrada).reduce((s,i) => s + (i.valorCentavos||0), 0);
-      const s = doA.filter(i => !ehEntrada(i)).reduce((s,i) => s + (i.valorCentavos||0), 0);
-      html += `<div class="linha" style="margin-top:8px;border-top:1px solid var(--line);padding-top:10px">`
-        + `<span>${esc(nomeArea(a))}, fora do resultado da casa</span><b>${e >= s ? "+" : "−"}${brl(Math.abs(e - s))}</b></div>`
-        + `<div class="muted">Entradas ${brl(e)} · Saídas ${brl(s)}</div>`;
+
+    // Investimentos, fora do resultado.
+    const inv = todosItens.filter(ehInvest);
+    if (inv.length) {
+      const resg = i => i.categoria === "Resgate de investimento";
+      const rend = soma(inv, ehEntrada), saiu = soma(inv, resg), aplic = soma(inv, i => !ehEntrada(i) && !resg(i));
+      html += `<div ${sep}><div class="linha"><b>Investimentos no mês</b><span class="muted">fora do resultado</span></div>`
+        + (aplic ? `<div class="linha"><span>Aplicado</span><span>${brl(aplic)}</span></div>` : "")
+        + (saiu ? `<div class="linha"><span>Resgatado</span><span>${brl(saiu)}</span></div>` : "")
+        + (rend ? `<div class="linha"><span>Rendeu</span><span style="color:var(--acc)">+${brl(rend)}</span></div>` : "")
+        + [...new Set(inv.map(i => i.area))].map(a => `<div class="muted">${esc(nomeArea(a))}: ${inv.filter(i => i.area === a).length} lançamento(s)</div>`).join("")
+        + `</div>`;
+    }
+
+    const notas = [];
+    const cartoes = todosItens.filter(i => /cartao/.test(i.area));
+    if (cartoes.length) notas.push(`Os gastos do cartão contam pela fatura. O débito da fatura na conta não é lançado, ou fica em "Pagamento de fatura", que não soma.`);
+    if (casa && todosItens.some(i => CATEGORIAS_MESADA.includes(i.categoria)))
+      notas.push("A mesada não entra no Geral da casa, porque só passa de uma conta da família para outra.");
+    if (todosItens.some(i => !ehInvest(i) && /investimento/.test(i.categoria || "")))
+      notas.push("Aportes e resgates lançados nas contas não entram no resultado: o dinheiro só mudou de lugar.");
+    html += notas.map(n => `<div class="muted" style="margin-top:6px">${esc(n)}</div>`).join("");
+    ["cartao","indiara-cartao"].filter(c => escopoVisao(area).includes(c) && minhasPerms[c]).forEach(c => {
+      if (todosItens.length && !todosItens.some(i => i.area === c) && todosItens.some(i => grupoDe(i.area) === grupoDe(c)))
+        html += `<div class="aviso">A fatura de ${esc(nomeArea(c))} deste mês ainda não foi lançada, então o resultado está sem esses gastos.</div>`;
     });
+
+    if (casa) AREAS_A_PARTE.filter(a => minhasPerms[a]).forEach(a => {
+      const doA = todosItens.filter(i => i.area === a && contaNoTotal(i));
+      if (!doA.length) return;
+      const e = soma(doA, ehEntrada), sd = soma(doA, i => !ehEntrada(i));
+      html += `<div class="linha" ${sep}><span>${esc(nomeArea(a))}, à parte</span><b>${sinal(e - sd)}</b></div>`
+        + `<div class="muted">Entradas ${brl(e)} · Saídas ${brl(sd)}</div>`;
+    });
+
+    if (escopoVisao(area).some(a => !minhasPerms[a]))
+      html += `<div class="aviso">Esta visão mostra só o que foi liberado para você, então os totais podem estar incompletos.</div>`;
   }
-  const contas = (geral ? areasLancamento() : [area]).filter(a => saldos[a]);
+  const contas = (geral ? areasLancamento().filter(a => escopoVisao(area).includes(a)) : [area]).filter(a => saldos[a]);
   contas.forEach(a => {
     const sd = saldos[a];
-    html += `<div class="linha" style="margin-top:8px;border-top:1px solid var(--line);padding-top:10px">`
+    html += `<div class="linha" ${sep}>`
       + `<span>Saldo real · ${esc(nomeArea(a))} em ${esc(String(sd.data||"").split("-").reverse().join("/"))}</span>`
       + `<b>${brl(sd.valorCentavos||0)}</b></div>`;
   });
@@ -623,7 +667,7 @@ function desenharResumoGeral(todosItens, area){
 function desenharLista(todos, area){
   const filtro = $("pFiltro").value;
   const itens = filtro ? todos.filter(i => (i.categoria||"Outros") === filtro) : todos;
-  const geral = area === "geral" || area === "todos";
+  const geral = ehVisaoGeral(area);
   $("pLista").innerHTML = itens.length ? itens.map(i => `
     <div class="item">
       <div class="d"><b>${esc(i.descricao || i.categoria)}</b>
