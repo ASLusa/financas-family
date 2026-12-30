@@ -79,6 +79,27 @@ summary{cursor:pointer;color:var(--acc);font-size:15px;font-weight:600;padding:9
 </style>
 </head>
 <body>
+<div id="telaCarregando" style="padding:34vh 24px 24px;text-align:center">
+  <h1 style="font-size:24px;margin-bottom:10px">Finanças da Família</h1>
+  <p class="muted" id="cgTexto" role="status">Carregando…</p>
+  <button type="button" id="cgDeNovo" class="hidden" style="margin-top:18px">Tentar de novo</button>
+</div>
+<script>
+/* Fica antes de tudo: mesmo que o resto do app não carregue ou dê erro, a pessoa vê um aviso e um botão, nunca a tela vazia. */
+var abertura = {
+  pronto: false, espera: 0,
+  el: function (id) { return document.getElementById(id); },
+  mostrar: function (texto, botao) { this.el("telaCarregando").classList.remove("hidden"); this.el("cgTexto").textContent = texto; this.el("cgDeNovo").classList.toggle("hidden", !botao); },
+  contar: function () { var a = this; clearTimeout(a.espera); a.espera = setTimeout(function () { if (!a.pronto) a.mostrar(navigator.onLine === false ? "Você está sem internet. O app precisa dela para ler as contas." : "Está demorando mais que o normal. Pode ser a internet do celular.", true); }, 10000); },
+  falhou: function (oque) { if (this.pronto) return; clearTimeout(this.espera); this.mostrar("O app não conseguiu abrir. Seus dados continuam guardados." + (oque ? " (" + String(oque).slice(0, 120) + ")" : ""), true); },
+  abriu: function () { this.pronto = true; clearTimeout(this.espera); this.el("telaCarregando").classList.add("hidden"); },
+  deNovo: function () { var b = abertura.el("cgDeNovo"), ir = function () { location.reload(); }; if (b) b.disabled = true; setTimeout(ir, 3000);
+    try { navigator.serviceWorker.getRegistration().then(function (g) { return g && g.update(); }).then(ir, ir); } catch (e) { ir(); } }
+};
+abertura.el("cgDeNovo").onclick = abertura.deNovo;
+window.addEventListener("error", function (e) { var t = e.target; if (t && t.tagName === "SCRIPT") abertura.falhou("parte do app não baixou"); else if (e.message) abertura.falhou(e.message); }, true);
+abertura.contar();
+</script>
 
 <!-- ======================================================================
      Finanças da Família: versão por espaços (Casa, cada pessoa, Empresa).
@@ -561,7 +582,7 @@ const previstas = (e, m) => (limitado && e === "Casa" ? aVencer(areasDe(e).filte
   : aVencer(areasDe(e), m, e === "Casa").concat(e === "Casa" ? anuaisAVencer(m) : [])).sort((x, y) => x.data.localeCompare(y.data));
 
 /* ---------- ENTRADA NO APP ---------- */
-function tela(qual){ show($("telaLogin"), qual === "login"); show($("telaSemAcesso"), qual === "sem"); show($("app"), qual === "app"); }
+function tela(qual){ if (qual) abertura.abriu(); show($("telaLogin"), qual === "login"); show($("telaSemAcesso"), qual === "sem"); show($("app"), qual === "app"); }
 $("btnEntrar").onclick = async () => {
   const prov = new firebase.auth.GoogleAuthProvider();
   prov.setCustomParameters({prompt:"select_account"});
@@ -575,13 +596,17 @@ $("btnEntrar").onclick = async () => {
 $("btnSair1").onclick = $("btnSair2").onclick = () => auth.signOut();
 $("btnCopiarUid").onclick = () => navigator.clipboard && navigator.clipboard.writeText(eu.uid);
 
-auth.onAuthStateChanged(async user => {
+auth.onAuthStateChanged(user => entrar(user).catch(e => { console.error("abertura", e); if (abertura.pronto) avisoTela(e); else abertura.falhou(e && e.message); }), e => abertura.falhou(e && e.message));
+async function entrar(user){
   ouvintes.forEach(r => r.off()); ouvintes = []; dados = {}; fecharFolha(); desligarProjetos();
   eu = user;
   if (!user) { tela("login"); return; }
+  tela(""); abertura.pronto = false; abertura.mostrar("Carregando…"); abertura.contar();
   let mestreUid = null;
   try { mestreUid = (await base.child("mestre").get()).val(); }   // só membro consegue ler
   catch (e) {
+    if (eu !== user) return;
+    if (!/denied/i.test((e && (e.code + " " + e.message)) || "")) throw e;   // sem resposta do banco não é falta de acesso
     $("meuUid").textContent = user.uid;
     $("semAcessoEmail").textContent = user.email ? "Conta: " + user.email : "";
     tela("sem"); return;
@@ -597,6 +622,7 @@ auth.onAuthStateChanged(async user => {
     try { minhasPerms = (await base.child("permissoes/" + user.uid).get()).val() || {}; } catch (e) { minhasPerms = {}; }
     limitar();
   }
+  if (eu !== user) return;
   $("quem").textContent = user.displayName || user.email || "";
   show($("cPessoas"), souMestre);
   mes = hojeISO().slice(0, 7);
@@ -605,7 +631,7 @@ auth.onAuthStateChanged(async user => {
   tela("app"); ligarDados(); abrir("vInicio");
   if (souMestre) carregarPessoas();
   ligarProjetos();
-});
+}
 
 function limitar(){ limitado = !!minhasPerms[AREA_VISAO]; virtuais = new Set(limitado ? ESPELHO.filter(a => OCULTAS.includes(a) || !minhasPerms[a]) : []); virtuais.forEach(a => minhasPerms[a] = "ver"); }
 /* O mestre confere a tela de outra pessoa com as permissões dela, sem poder mudar nada. */
@@ -624,9 +650,17 @@ function ligarDados(){
     const r = base.child("areas/" + a); ouvintes.push(r);
     r.on("value", sn => { if (vendo) return; dados[a] = sn.val() || {}; if (limitado && a === AREA_VISAO) aplicarVisao(); faltaLer.delete(a); desenhar(); sincronizarVisao(); }, () => { faltaLer.delete(a); erroLer = true; desenhar(); });
   });
-  desenhar();
+  desenhar(); clearTimeout(esperaLer);
+  esperaLer = setTimeout(() => { if (faltaLer.size && !vendo) { demorou = true; desenhar(); } }, 10000);
 }
-let erroLer = false;
+let erroLer = false, esperaLer = 0, demorou = false;
+/* Se uma tela der erro, o aviso aparece no lugar dela e o resto do app continua funcionando. */
+function avisoTela(e){
+  $("heroi").innerHTML = `<div class="rot">Esta tela não abriu.</div>`;
+  show($("vInicio"), true); $("vInicio").innerHTML = `<div class="card"><p>Seus dados continuam guardados.</p><p class="muted" style="margin:6px 0 12px">${esc(String((e && e.message) || "").slice(0, 160))}</p><button type="button" class="full" data-denovo>Tentar de novo</button></div>`;
+  $("vInicio").querySelector("[data-denovo]").onclick = abertura.deNovo;
+}
+function desenhar(){ try { desenharTela(); } catch (e) { console.error("tela", e); avisoTela(e); } }
 
 /* ---------- NAVEGAÇÃO ---------- */
 document.querySelectorAll("nav button[data-v]").forEach(b => b.onclick = () => abrir(b.dataset.v));
@@ -639,7 +673,7 @@ function abrir(v){
 function trocarEspaco(e){ esp = e; lembra("esp", e); mes = hojeISO().slice(0, 7); $("mBusca").value = ""; filtro = ""; desenhar(); }
 document.querySelectorAll("[data-passo]").forEach(b => b.onclick = () => { mes = somaMes(mes, Number(b.dataset.passo)); desenhar(); });
 
-function desenhar(){
+function desenharTela(){
   const l = espacos();
   document.body.dataset.esp = esp === "Casa" ? "casa" : esp === "Empresa" ? "empresa" : "pessoa";
   show($("espacos"), l.length > 1);
@@ -649,7 +683,12 @@ function desenhar(){
   show($("vendoB"), !!vendo); $("vendoB").style.display = vendo ? "flex" : "none";
   if (vendo && !$("vVolta")) { $("vendoB").innerHTML = `<span>Você está vendo o que ${esc(vendo)} vê</span><button type="button" class="small" id="vVolta">Voltar</button>`; $("vVolta").onclick = () => location.reload(); }
   if (!l.length) { $("heroi").innerHTML = `<div class="rot">Nenhuma conta liberada para você ainda. Peça ao Alex.</div>`; $("vInicio").innerHTML = ""; return; }
-  if (faltaLer.size) { $("heroi").innerHTML = `<div class="rot">Carregando…</div>`; $("vInicio").innerHTML = ""; return; }
+  if (faltaLer.size) {
+    $("heroi").innerHTML = `<div class="rot">${demorou ? "Está demorando mais que o normal. Pode ser a internet do celular." : "Carregando…"}</div>`;
+    $("vInicio").innerHTML = demorou ? `<div class="card"><button type="button" class="full" data-denovo>Tentar de novo</button></div>` : "";
+    if (demorou) $("vInicio").querySelector("[data-denovo]").onclick = abertura.deNovo;
+    return;
+  }
   document.querySelectorAll("[data-mes]").forEach(x => x.textContent = nomeMes(mes));
   heroi();
   if (tela1 === "vInicio") inicio();

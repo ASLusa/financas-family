@@ -68,3 +68,8 @@ Android, no Chrome: menu ⋮ > Instalar app. iPhone, no Safari: Compartilhar > A
 - Mais > Quem vê o quê: "Ver como" mostra a tela da pessoa com o acesso combinado, antes de ligar, sem deixar mudar nada. "Ligar" dá o acesso: Indiara abre a Casa, o espaço dela e o das crianças; cada criança, a Casa, o próprio espaço e o do irmão.
 - "Devolução de empréstimo" não é entrada. Só a parte marcada como usada na casa conta como dinheiro para gastar.
 - `reservaExtras: false` tira 13º e férias da conta da reserva.
+
+## Abertura do app
+- "Carregando…" aparece desde o início. Depois de 10 segundos sem resposta, ou em caso de erro, aparece um aviso com "Tentar de novo". Isso fica num script próprio, antes do Firebase, e funciona mesmo se o resto não carregar.
+- Banco sem resposta não é tratado como falta de acesso. Erro numa tela mostra o aviso só nela.
+- `sw.js` busca sempre a página nova; usa a cópia guardada sem internet ou se a rede não responder em 5 segundos. Ao mudar o `sw.js`, aumente o número em `CACHE`.
