@@ -73,3 +73,6 @@ Android, no Chrome: menu ⋮ > Instalar app. iPhone, no Safari: Compartilhar > A
 - "Carregando…" aparece desde o início. Depois de 10 segundos sem resposta, ou em caso de erro, aparece um aviso com "Tentar de novo". Isso fica num script próprio, antes do Firebase, e funciona mesmo se o resto não carregar.
 - Banco sem resposta não é tratado como falta de acesso. Erro numa tela mostra o aviso só nela.
 - `sw.js` busca sempre a página nova; usa a cópia guardada sem internet ou se a rede não responder em 5 segundos. Ao mudar o `sw.js`, aumente o número em `CACHE`.
+
+## Categorias
+- A lista de gastos é `GASTOS`, no começo do `index.html`; o que está nela aparece nas telas sozinho. Para trocar um nome ainda não usado, mude só ali. Se já houver lançamentos com o nome antigo, troque também a categoria deles, senão vão para "a classificar".
