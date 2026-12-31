@@ -694,7 +694,7 @@ function verComo(nome, perms){
   Object.keys(projetos).forEach(p => { if (!perms[PREFIXO_PROJETO + p]) delete projetos[p]; });
   esp = espacos()[0] || ""; show($("cPessoas"), false); show($("cReservas"), false); show($("pjNovoCard"), false); show($("cSair"), false); mes = hojeISO().slice(0, 7); filtro = ""; $("mBusca").value = "";
   $("vendoB").innerHTML = `<span>Você está vendo o que ${esc(vendo)} vê</span><button type="button" class="small" id="vVolta">Voltar</button>`; $("vVolta").onclick = () => history.go(nav.vTopo - nav.n);
-  mostraTela("vInicio"); entra({v:nome});
+  mostraTela("vInicio"); window.scrollTo(0, 0); entra({v:nome});
 }
 /* Volta para a tela do mestre sem abrir o app de novo. Os dados que chegaram nesse meio tempo já estão em "guardado". */
 function sairVerComo(){
@@ -1057,7 +1057,7 @@ function perguntaSair(){
   $("fFica").onclick = () => { d.remove(); if (nav.presa) { nav.presa = false; entra({s:folhas.length}); } };
   $("fLarga").onclick = () => { if (nav.presa) sobeFolha(); else { folhaSuja = false; voltar(); } };
 }
-["input","change"].forEach(t => $("folhaCorpo").addEventListener(t, () => { folhaSuja = true; }));
+["input","change"].forEach(t => $("folhaCorpo").addEventListener(t, () => { folhaSuja = true; if (nav.presa && $("fFica")) $("fFica").onclick(); }));   // voltou a digitar: não quer sair
 $("folha").onclick = e => { if (e.target === $("folha")) pedeFechar(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && folhas.length) pedeFechar(); });
 const naoSalvou = "Não deu para salvar. Confira a internet e se você pode editar esta conta.";
