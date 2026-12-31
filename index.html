@@ -67,14 +67,17 @@ nav #btnMais{flex:0 0 54px;height:54px;border-radius:50%;background:var(--esp);c
 .chave{display:flex;gap:16px;font-size:14px;margin-bottom:6px}
 .op{display:flex;flex-wrap:wrap;gap:8px}.op button{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:99px;padding:9px 14px;font-size:15px;font-weight:500}.op button.on{background:var(--esp);color:#fff;border-color:var(--esp)}
 #folha{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
-#folha>div{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
-.cabf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.cabf h2{font-size:19px}.cabf button{background:var(--card2);color:var(--txt)}
+#folha>div{background:var(--card);width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.cabf{position:sticky;top:0;z-index:2;background:var(--card);margin:-16px -16px 0!important;padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.cabf h2{font-size:19px}.cabf button{background:var(--card2);color:var(--txt)}
 #lValor{font-size:34px;font-weight:700;padding:8px 12px}
 summary{cursor:pointer;color:var(--acc);font-size:15px;font-weight:600;padding:9px 0}
 .proj .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.proj .top b{font-size:17px}.proj details{margin-top:8px;border-top:1px solid var(--line)}
 .perm{display:flex;align-items:center;gap:10px;margin:6px 0}.perm span{flex:1}.perm select{width:auto;flex:0 0 140px;padding:8px}
 .center{text-align:center}.login{min-height:86vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;padding:24px}.login h1{font-size:26px}
 .code{font-family:ui-monospace,Consolas,monospace;background:var(--card2);padding:10px;border-radius:8px;word-break:break-all;font-size:14px;user-select:all}
+#vendoB{position:sticky;top:0;z-index:6;background:#14161a;color:#fff;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;display:flex;justify-content:space-between;align-items:center;gap:10px}#vendoB button{background:#fff;color:#14161a;flex:0 0 auto}
+.voltaChips{display:flex;gap:7px;align-items:flex-start}#btnVoltar{flex:0 0 40px;height:40px;border-radius:50%;padding:0 0 3px;font-size:26px;line-height:1;background:rgba(255,255,255,.16);color:#fff}
+#toque{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:30;background:#14161a;color:#fff;border-radius:99px;padding:10px 18px;font-size:15px;white-space:nowrap}
 #listaPessoas .nota+.row,#listaPessoas .nota+button{margin-top:10px}
 .hidden{display:none!important}
 </style>
@@ -144,7 +147,8 @@ abertura.contar();
 </div>
 
 <div id="app" class="hidden">
-  <header id="topo"><div><div id="vendoB" class="hidden" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"></div><div class="chips" id="espacos"></div><div id="heroi"></div></div></header>
+  <div id="vendoB" class="hidden"></div>
+  <header id="topo"><div><div class="voltaChips"><button type="button" id="btnVoltar" class="hidden" aria-label="Voltar">‹</button><div class="chips" id="espacos"></div></div><div id="heroi"></div></div></header>
   <main>
     <section id="vInicio"></section>
     <section id="vMov" class="hidden">
@@ -193,7 +197,7 @@ abertura.contar();
           <button class="full" id="btnAddPessoa">Cadastrar</button><div id="nMsg"></div>
         </div>
       </details>
-      <div class="card"><div class="linha"><span id="quem"></span><button class="sec small" id="btnSair2">Sair</button></div></div>
+      <div class="card" id="cSair"><div class="linha"><span id="quem"></span><button class="sec small" id="btnSair2">Sair</button></div></div>
     </section>
   </main>
   <nav>
@@ -204,6 +208,7 @@ abertura.contar();
     <button data-v="vMais">Mais</button>
   </nav>
 </div>
+<div id="toque" class="hidden" role="status"></div>
 <div id="folha" class="hidden" role="dialog" aria-modal="true"><div id="folhaCorpo"></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -641,7 +646,7 @@ auth.onAuthStateChanged(user => entrar(user).catch(e => { console.error("abertur
 async function entrar(user){
   ouvintes.forEach(r => r.off()); ouvintes = []; dados = {}; fecharFolha(); desligarProjetos();
   eu = user;
-  if (!user) { tela("login"); return; }
+  if (!user) { tela("login"); if (nav.n) recua(nav.n); return; }
   tela(""); abertura.pronto = false; abertura.mostrar("Carregando…"); abertura.contar();
   let mestreUid = null;
   try { mestreUid = (await base.child("mestre").get()).val(); }   // só membro consegue ler
@@ -669,7 +674,7 @@ async function entrar(user){
   mes = hojeISO().slice(0, 7);
   const l = espacos(); esp = l.includes(lembra("esp")) ? lembra("esp") : l[0] || "";
   $("pjTipo").innerHTML = Object.entries(TIPOS_PROJETO).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
-  tela("app"); ligarDados(); abrir("vInicio");
+  tela("app"); ligarDados(); mostraTela("vInicio"); comecaNav();
   if (souMestre) carregarPessoas();
   ligarProjetos();
 }
@@ -678,20 +683,31 @@ function limitar(){
   minhaVisao = CRIANCAS.map(visaoDe).find(a => minhasPerms[a]) || AREA_VISAO; minhaAvisos = CRIANCAS.map(avisosDe).find(a => minhasPerms[a]) || AREA_AVISOS;
   limitado = !!minhasPerms[minhaVisao]; virtuais = new Set(limitado ? (minhaVisao === AREA_VISAO ? ESPELHO : ESPELHO_FILHO).filter(a => OCULTAS.includes(a) || !minhasPerms[a]) : []); virtuais.forEach(a => minhasPerms[a] = "ver"); }
 /* O mestre confere a tela de outra pessoa com as permissões dela, sem poder mudar nada. */
+let guardado = null;   // o que é do mestre, enquanto ele vê a tela de outra pessoa
 function verComo(nome, perms){
+  guardaAqui(); nav.vTopo = nav.n; metaSuja = false;
+  guardado = {dados: Object.assign({}, dados), projetos: Object.assign({}, projetos), contribs: Object.assign({}, contribs), minhasPerms}; projetos = Object.assign({}, projetos);
   dados[AREA_VISAO] = Object.assign({}, visao(), montarVisao()); CRIANCAS.forEach(q => dados[visaoDe(q)] = visaoDoFilho(q) || {});
   vendo = nome; souMestre = false; fecharFolha(); clearTimeout(esperaVisao);
   minhasPerms = {}; Object.keys(perms).forEach(a => minhasPerms[a] = "ver"); limitar(); if (limitado) aplicarVisao();
   dados[AREA_PLANO] = {}; [AREA_AVISOS].concat(CRIANCAS.map(avisosDe)).forEach(a => { if (!perms[a]) dados[a] = {}; });
   Object.keys(projetos).forEach(p => { if (!perms[PREFIXO_PROJETO + p]) delete projetos[p]; });
-  esp = espacos()[0] || ""; show($("cPessoas"), false); show($("cReservas"), false); show($("pjNovoCard"), false); abrir("vInicio");
+  esp = espacos()[0] || ""; show($("cPessoas"), false); show($("cReservas"), false); show($("pjNovoCard"), false); show($("cSair"), false); mes = hojeISO().slice(0, 7); filtro = ""; $("mBusca").value = "";
+  $("vendoB").innerHTML = `<span>Você está vendo o que ${esc(vendo)} vê</span><button type="button" class="small" id="vVolta">Voltar</button>`; $("vVolta").onclick = () => history.go(nav.vTopo - nav.n);
+  mostraTela("vInicio"); entra({v:nome});
+}
+/* Volta para a tela do mestre sem abrir o app de novo. Os dados que chegaram nesse meio tempo já estão em "guardado". */
+function sairVerComo(){
+  vendo = ""; souMestre = true; ({dados, projetos, contribs, minhasPerms} = guardado); guardado = null;
+  limitado = false; metaSuja = false; virtuais = new Set(); minhaVisao = AREA_VISAO; minhaAvisos = AREA_AVISOS;
+  show($("cPessoas"), true); show($("pjNovoCard"), true); show($("cSair"), true); desenharProjetos(); sincronizarVisao();
 }
 /* Um ouvinte por área: tudo o que está na tela sai de "dados", sempre atual. */
 function ligarDados(){
   const areas = minhasAreas().filter(a => !virtuais.has(a)).concat(souMestre ? [AREA_PLANO] : [], souMestre ? [AREA_VISAO, AREA_AVISOS].concat(CRIANCAS.map(visaoDe), CRIANCAS.map(avisosDe)) : [], !souMestre && limitado ? [minhaVisao] : [], !souMestre && minhasPerms[minhaAvisos] ? [minhaAvisos] : []); faltaLer = new Set(areas);
   areas.forEach(a => {
     const r = base.child("areas/" + a); ouvintes.push(r);
-    r.on("value", sn => { if (vendo) return; dados[a] = sn.val() || {}; if (limitado && a === minhaVisao) aplicarVisao(); faltaLer.delete(a); desenhar(); sincronizarVisao(); }, () => { faltaLer.delete(a); erroLer = true; desenhar(); });
+    r.on("value", sn => { if (vendo) { guardado.dados[a] = sn.val() || {}; return; } dados[a] = sn.val() || {}; if (limitado && a === minhaVisao) aplicarVisao(); faltaLer.delete(a); desenhar(); sincronizarVisao(); }, () => { faltaLer.delete(a); erroLer = true; desenhar(); });
   });
   desenhar(); clearTimeout(esperaLer);
   esperaLer = setTimeout(() => { if (faltaLer.size && !vendo) { demorou = true; desenhar(); } }, 10000);
@@ -706,14 +722,64 @@ function avisoTela(e){
 function desenhar(){ try { desenharTela(); } catch (e) { console.error("tela", e); avisoTela(e); } }
 
 /* ---------- NAVEGAÇÃO ---------- */
-document.querySelectorAll("nav button[data-v]").forEach(b => b.onclick = () => abrir(b.dataset.v));
-function abrir(v){
+/* Cada tela, janela ou "Ver como" aberto é um passo no histórico do navegador. Assim o voltar do Android, a seta no alto
+   e o Fechar fazem a mesma coisa: desfazem um passo. No último, o app avisa antes de sair.
+   nav.n = em que passo estamos; indo = voltas que o próprio app pediu e ainda não chegaram; fila = o que espera por elas. */
+const nav = {n:0, indo:0, fila:[], ch:[], vTopo:0, presa:false, t:0};
+try { history.scrollRestoration = "manual"; } catch (e) {}
+const chaveTela = () => [vendo, tela1, esp, tela1 === "vMov" ? filtro : ""].join("|");
+const foto = () => ({t:tela1, e:esp, m:mes, f:filtro, b:$("mBusca").value, y:Math.round(window.scrollY || 0), v:vendo});
+const appAberto = () => !$("app").classList.contains("hidden");
+function guardaAqui(){ if (!nav.indo) history.replaceState(Object.assign({}, history.state, {fin:nav.n}, folhas.length ? {} : foto()), ""); }
+function comecaNav(){ nav.n = (history.state || {}).fin || 0; nav.ch = []; nav.ch[nav.n] = chaveTela(); history.replaceState(Object.assign({fin:nav.n}, foto()), ""); botaoVoltar(); }
+function entra(x){
+  if (nav.indo) { nav.fila.push(() => entra(x)); return; }
+  history.pushState(Object.assign({fin: ++nav.n}, foto(), x), ""); nav.ch.length = nav.n; nav.ch[nav.n] = x && x.s ? "" : chaveTela(); botaoVoltar();
+}
+function chegou(st){ nav.n = (st || {}).fin || 0; botaoVoltar(); while (!nav.indo && nav.fila.length) nav.fila.shift()(); }
+/* O app já mudou a tela sozinho (salvou, fechou): só acerta o histórico. */
+function recua(k){
+  if (nav.indo) { nav.fila.push(() => recua(k)); return; }
+  if (k < 1) return;
+  nav.indo = 1; history.go(-k); clearTimeout(nav.t); nav.t = setTimeout(() => { if (nav.indo) { nav.indo = 0; chegou(history.state); } }, 600);
+}
+function voltar(){ if (nav.indo) nav.fila.push(voltar); else history.back(); }
+const botaoVoltar = () => show($("btnVoltar"), nav.n > 1);
+function restaura(st){
+  if (espacos().includes(st.e)) { esp = st.e; if (!vendo) lembra("esp", esp); }
+  mes = st.m || hojeISO().slice(0, 7); filtro = st.f || ""; $("mBusca").value = st.b || "";
+  mostraTela(st.t || "vInicio"); window.scrollTo(0, st.y || 0);
+}
+window.addEventListener("popstate", ev => {
+  const st = ev.state || {};
+  if (nav.indo) { nav.indo = 0; clearTimeout(nav.t); chegou(st); return; }
+  nav.n = st.fin || 0; botaoVoltar();
+  if (!appAberto()) return;
+  if (folhas.length && !voltaFolha()) return;
+  if (vendo && !st.v) { sairVerComo(); restaura(st); return; }
+  if (nav.n) { if (chaveTela() !== [vendo, st.t, st.e, st.t === "vMov" ? st.f : ""].join("|")) restaura(st); }
+  else recado("Toque em voltar de novo para sair do app");
+});
+/* O primeiro toque cria o passo que segura o app: sem ele, um voltar sem querer fecharia tudo. */
+document.addEventListener("click", () => { if (appAberto() && !nav.n && !nav.indo) { guardaAqui(); entra(); } }, true);
+$("btnVoltar").onclick = voltar;
+let tRecado = 0;
+function recado(t){ $("toque").textContent = t; show($("toque"), true); clearTimeout(tRecado); tRecado = setTimeout(() => show($("toque"), false), 2500); }
+
+document.querySelectorAll("nav button[data-v]").forEach(b => b.onclick = () => abrir(b.dataset.v, b.dataset.v === "vMov" && tela1 !== "vMov" ? "" : filtro));
+function mostraTela(v){
   tela1 = v;
   ["vInicio","vMov","vMetas","vMais"].forEach(id => show($(id), id === v));
   document.querySelectorAll("nav button[data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === v));
-  window.scrollTo(0, 0); desenhar();
+  desenhar();
 }
-function trocarEspaco(e){ esp = e; lembra("esp", e); mes = hojeISO().slice(0, 7); $("mBusca").value = ""; filtro = ""; desenhar(); }
+function navegar(muda){
+  guardaAqui(); const antes = chaveTela(); muda(); const agora = chaveTela();
+  if (agora === antes) return;
+  if (nav.n > 1 && nav.ch[nav.n - 1] === agora) recua(1); else entra();   // ir e vir entre duas telas não empilha passos
+}
+function abrir(v, f = filtro){ navegar(() => { filtro = f; mostraTela(v); window.scrollTo(0, 0); }); }
+function trocarEspaco(e){ navegar(() => { esp = e; lembra("esp", e); mes = hojeISO().slice(0, 7); $("mBusca").value = ""; filtro = ""; desenhar(); }); }
 document.querySelectorAll("[data-passo]").forEach(b => b.onclick = () => { mes = somaMes(mes, Number(b.dataset.passo)); desenhar(); });
 
 function desenharTela(){
@@ -723,8 +789,7 @@ function desenharTela(){
   $("espacos").innerHTML = l.map(e => `<button type="button" data-e="${esc(e)}" class="${e === esp ? "on" : ""}" aria-pressed="${e === esp}">${esc(e)}</button>`).join("");
   $("espacos").querySelectorAll("button").forEach(b => b.onclick = () => trocarEspaco(b.dataset.e));
   show($("btnMais"), minhasAreas().some(pode) || (!vendo && podeAvisarGasto()));
-  show($("vendoB"), !!vendo); $("vendoB").style.display = vendo ? "flex" : "none";
-  if (vendo && !$("vVolta")) { $("vendoB").innerHTML = `<span>Você está vendo o que ${esc(vendo)} vê</span><button type="button" class="small" id="vVolta">Voltar</button>`; $("vVolta").onclick = () => location.reload(); }
+  show($("vendoB"), !!vendo);
   if (!l.length) { $("heroi").innerHTML = `<div class="rot">Nenhuma conta liberada para você ainda. Peça ao Alex.</div>`; $("vInicio").innerHTML = ""; return; }
   if (faltaLer.size) {
     $("heroi").innerHTML = `<div class="rot">${demorou ? "Está demorando mais que o normal. Pode ser a internet do celular." : "Carregando…"}</div>`;
@@ -818,14 +883,14 @@ function inicio(){
   }
   $("vInicio").innerHTML = h;
   const v = $("vInicio");
-  if ($("iPend")) $("iPend").onclick = () => { filtro = "pend"; abrir("vMov"); };
+  if ($("iPend")) $("iPend").onclick = () => abrir("vMov", "pend");
   if ($("iLim")) $("iLim").onclick = folhaLimite; if ($("iLimRever")) $("iLimRever").onclick = folhaLimite;
   if ($("iAvisos")) $("iAvisos").onclick = folhaAvisos;
   v.querySelectorAll("[data-av]").forEach(b => b.onclick = () => folhaMeuAviso(avisos().find(x => x.id === b.dataset.av)));
   if ($("iRes")) $("iRes").onclick = () => { abrir("vMais"); $("cReservas").scrollIntoView(); };
   v.querySelectorAll("[data-prox]").forEach(b => b.onclick = () => folhaVence(prox[b.dataset.prox]));
   v.querySelectorAll("[data-passo]").forEach(b => b.onclick = () => { mes = somaMes(mes, Number(b.dataset.passo)); desenhar(); });
-  v.querySelectorAll("[data-cat]").forEach(b => b.onclick = () => { filtro = "c:" + b.dataset.cat; abrir("vMov"); });
+  v.querySelectorAll("[data-cat]").forEach(b => b.onclick = () => abrir("vMov", "c:" + b.dataset.cat));
   v.querySelectorAll("[data-por]").forEach(b => b.onclick = () => { verPor = b.dataset.por; desenhar(); });
   v.querySelectorAll(".mes").forEach(g => g.onclick = () => { mes = g.dataset.m; desenhar(); });
 }
@@ -963,15 +1028,38 @@ function movimentos(){
 }
 
 /* ---------- FOLHA (janela de baixo) ---------- */
-let voltarFoco = null;
-function abrirFolha(titulo, html){
-  voltarFoco = document.activeElement;
-  $("folhaCorpo").innerHTML = `<div class="cabf"><h2>${esc(titulo)}</h2><button type="button" class="small" id="fFechar">Fechar</button></div>${html}<div id="fMsg"></div>`;
-  show($("folha"), true); document.body.style.overflow = "hidden"; $("folhaCorpo").scrollTop = 0; $("fFechar").onclick = fecharFolha; $("fFechar").focus();
+let voltarFoco = null, folhaSuja = false;
+const folhas = [];   // uma por janela aberta; a de dentro guarda como abrir a anterior
+function abrirFolha(titulo, html, anterior){
+  if (!folhas.length) { voltarFoco = document.activeElement; guardaAqui(); folhas.push(null); entra({s:1}); }
+  else if (anterior) { folhas.push(anterior); entra({s:folhas.length}); }
+  else if (folhas.length > 1) { recua(folhas.length - 1); folhas.length = 1; }
+  $("folhaCorpo").innerHTML = `<div class="cabf"><h2>${esc(titulo)}</h2><button type="button" class="small" id="fFechar">${folhas.length > 1 ? "Voltar" : "Fechar"}</button></div>${html}<div id="fMsg"></div>`;
+  folhaSuja = nav.presa = false; show($("folha"), true); document.body.style.overflow = "hidden"; $("folhaCorpo").scrollTop = 0; $("fFechar").onclick = pedeFechar; $("fFechar").focus({preventScroll:true});
 }
-function fecharFolha(){ show($("folha"), false); $("folhaCorpo").innerHTML = ""; document.body.style.overflow = ""; if (voltarFoco && voltarFoco.isConnected) voltarFoco.focus(); }
-$("folha").onclick = e => { if (e.target === $("folha") && !$("folhaCorpo").querySelector("input")) fecharFolha(); };
-document.addEventListener("keydown", e => { if (e.key === "Escape") fecharFolha(); });
+function escondeFolha(){ folhas.length = 0; folhaSuja = nav.presa = false; show($("folha"), false); $("folhaCorpo").innerHTML = ""; document.body.style.overflow = ""; if (voltarFoco && voltarFoco.isConnected) voltarFoco.focus({preventScroll:true}); }
+/* Fecha depois de salvar: a janela some e o histórico acompanha. */
+function fecharFolha(){ if (!folhas.length) return; const k = folhas.length - (nav.presa ? 1 : 0); escondeFolha(); recua(k); }
+/* A pessoa pediu para sair: com algo digitado, pergunta antes. */
+function pedeFechar(){ if (folhaSuja) perguntaSair(); else voltar(); }
+function sobeFolha(){ const f = folhas.length > 1 ? folhas.pop() : null; folhaSuja = nav.presa = false; if (f) f(); else escondeFolha(); }
+/* O voltar chegou com a janela aberta. Devolve true se a tela de trás também tem de voltar. */
+function voltaFolha(){
+  if (nav.presa) { escondeFolha(); return true; }
+  if (folhaSuja) { nav.presa = true; perguntaSair(); return false; }
+  sobeFolha(); return false;
+}
+function perguntaSair(){
+  if ($("fSair")) return;
+  const d = document.createElement("div"); d.id = "fSair"; d.className = "aviso"; d.setAttribute("role", "alert"); d.style.display = "block";
+  d.innerHTML = `<b>Sair sem salvar?</b><div class="row" style="margin-top:8px"><button type="button" id="fFica">Continuar aqui</button><button type="button" class="danger" id="fLarga">Sair sem salvar</button></div>`;
+  $("folhaCorpo").querySelector(".cabf").after(d); $("folhaCorpo").scrollTop = 0; $("fFica").focus();
+  $("fFica").onclick = () => { d.remove(); if (nav.presa) { nav.presa = false; entra({s:folhas.length}); } };
+  $("fLarga").onclick = () => { if (nav.presa) sobeFolha(); else { folhaSuja = false; voltar(); } };
+}
+["input","change"].forEach(t => $("folhaCorpo").addEventListener(t, () => { folhaSuja = true; }));
+$("folha").onclick = e => { if (e.target === $("folha")) pedeFechar(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && folhas.length) pedeFechar(); });
 const naoSalvou = "Não deu para salvar. Confira a internet e se você pode editar esta conta.";
 
 /* Valor em reais -> centavos. Aceita "1.234,56", "1234.56", "30.000" (trinta mil) e "45". null = não é valor. */
@@ -1156,15 +1244,15 @@ function folhaLimite(){
 function folhaAvisos(){
   const l = avisos(); if (!l.length) return fecharFolha();
   abrirFolha("Gastos avisados", l.map((x, k) => `<button type="button" class="toque ${k ? "" : "semborda"}" data-a="${k}"><span><b>${esc(x.descricao || x.categoria)}</b><span class="muted">${esc([diaMes(x.data), x.quem, x.categoria].filter(Boolean).join(" · "))}</span></span><span class="v">${brl(x.valorCentavos)}</span></button>`).join(""));
-  $("folhaCorpo").querySelectorAll("[data-a]").forEach(b => b.onclick = () => folhaAviso(l[b.dataset.a]));
+  $("folhaCorpo").querySelectorAll("[data-a]").forEach(b => b.onclick = () => folhaAviso(l[b.dataset.a], true));
 }
-function folhaAviso(x){
+function folhaAviso(x, daLista){
   const parecido = itensDe(areasDe("Casa")).find(i => i.valorCentavos === x.valorCentavos && noSaldo(i) < 0 && Math.abs(new Date(compraEm(i)) - new Date(x.data)) <= 3 * 864e5);
   abrirFolha("Confirmar gasto", `<div class="big">${brl(x.valorCentavos)}</div><div class="muted">${esc(x.descricao || x.categoria)} · ${dataBR(x.data)}${x.quem ? " · " + esc(x.quem) : ""}</div>
     ${parecido ? `<div class="aviso" style="margin-top:12px">Já há um gasto igual em ${diaMes(parecido.data)}: ${esc(limpa(parecido.descricao) || parecido.categoria)}.</div>` : ""}
     <label for="vConta">Pago com</label><select id="vConta"><option value="cartao">Cartão</option><option value="conta-santander">Conta Santander</option><option value="casa">Dinheiro vivo</option></select>
     <label for="vCat">Categoria</label><select id="vCat">${op(GASTOS, x.categoria)}</select>
-    <button type="button" class="full" id="vOk">Confirmar</button><button type="button" class="sec full" id="vJa">Tirar, já está lançado</button>`);
+    <button type="button" class="full" id="vOk">Confirmar</button><button type="button" class="sec full" id="vJa">Tirar, já está lançado</button>`, daLista && folhaAvisos);
   const tira = {[`areas/${x.caixa}/itens/${x.id}`]: null}, vai = async mud => { try { await base.update(mud); folhaAvisos(); } catch (e) { msg($("fMsg"), naoSalvou, "err"); } };
   $("vOk").onclick = () => { const a = $("vConta").value, venc = ehCartao(a) ? vencimentoCartao(a, x.data) : x.data, c = $("vCat").value, d = x.descricao || c;
     vai(Object.assign({[`areas/${a}/lancamentos/${x.id}`]: {data:venc, valorCentavos:x.valorCentavos, categoria:c, descricao:venc === x.data ? d : `${d} (compra ${diaMes(x.data)})`, autor:eu.uid, criadoEm:AGORA()}}, tira)); };
@@ -1193,6 +1281,7 @@ function folhaAnual(f = {}){
 }
 function cartaoMaisReservas(){
   const on = esp === "Casa" && souMestre; show($("cReservas"), on); if (!on) return;
+  const digitado = reservaSuja && $("rOk") ? [$("rPct").value, $("rDesde").value, $("rExt").checked] : null;
   if ($("cReservas").contains(document.activeElement) && document.activeElement.tagName === "INPUT" && document.activeElement.type !== "checkbox") return;
   const l = anuais(), m0 = hojeISO().slice(0, 7), falta = ANUAIS_COMUNS.filter(n => !l.some(f => palavras(n).every(p => palavras(f.nome).includes(p))));
   $("cReservas").innerHTML = `<h2>Reservas</h2><div class="muted">Saem do cálculo antes do valor para gastar. Só você vê.</div>
@@ -1202,6 +1291,7 @@ function cartaoMaisReservas(){
     <button type="button" class="sec full" id="rOk">Salvar</button><div id="rMsg"></div>
     <h3>Gastos do ano</h3>${l.map((f, k) => { const c = contaAnual(f, m0 < (f.desde || "") ? f.desde : m0); return `<button type="button" class="toque ${k ? "" : "semborda"}" data-anual="${k}"><span><b>${esc(f.nome)}</b><span class="muted">${MESES[f.mes - 1]} · ${brl(c.parte)} por mês</span></span><span class="v">${brl(f.valorCentavos)}</span></button>`; }).join("")}
     ${falta.length ? `<div class="op" style="margin-top:8px">${falta.map(n => `<button type="button" data-comum="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}<button type="button" class="sec full" id="aNovo">Adicionar outro</button>`;
+  if (digitado) [$("rPct").value, $("rDesde").value, $("rExt").checked] = digitado;
   $("rOk").onclick = async () => { const t = $("rPct").value.trim().replace("%", "").replace(",", "."), n = t ? Number(t) : 0, d = $("rDesde").value; if (!(n >= 0 && n <= 80) || !d) { msg($("rMsg"), "Confira a porcentagem e o mês.", "err"); return; }
     try { await base.child(`areas/${AREA_PLANO}`).update({reservaPct:n || null, desde:d, reservaExtras:$("rExt").checked ? null : false}); $("rOk").focus(); msg($("rMsg"), "Salvo.", "ok"); } catch (e) { msg($("rMsg"), naoSalvou, "err"); } };
   $("cReservas").querySelectorAll("[data-anual]").forEach(b => b.onclick = () => folhaAnual(l[b.dataset.anual]));
@@ -1307,7 +1397,7 @@ function folhaPosicao(areas){
    lançamentos do mês: não mexem no resultado do painel. */
 let projetos = {}, contribs = {}, nomesMembros = {}, ouvintesProj = [];
 
-function desligarProjetos(){ ouvintesProj.forEach(r => r.off()); ouvintesProj = []; projetos = {}; contribs = {}; }
+function desligarProjetos(){ metaSuja = false; ouvintesProj.forEach(r => r.off()); ouvintesProj = []; projetos = {}; contribs = {}; }
 
 const podeProjeto = pid => minhasPerms[PREFIXO_PROJETO + pid] === "editar";
 
@@ -1325,11 +1415,11 @@ function ligarProjetos(){
     const r = base.child("areas/" + PREFIXO_PROJETO + pid);
     ouvintesProj.push(r);
     r.on("value", sn => {
-      const v = sn.val() || {};
-      if (v.info) { projetos[pid] = v.info; catalogo[pid] = Object.assign({}, catalogo[pid], {nome: v.info.nome, tipo: v.info.tipo}); }
-      else delete projetos[pid];
-      Object.keys(contribs).forEach(k => { if (k.startsWith(pid + "/")) delete contribs[k]; });
-      Object.entries(v.contribuicoes || {}).forEach(([cid, c]) => contribs[pid + "/" + cid] = Object.assign({projeto: pid}, c));
+      const v = sn.val() || {}, P = vendo ? guardado.projetos : projetos, C = vendo ? guardado.contribs : contribs;
+      if (v.info) { P[pid] = v.info; catalogo[pid] = Object.assign({}, catalogo[pid], {nome: v.info.nome, tipo: v.info.tipo}); }
+      else delete P[pid];
+      Object.keys(C).forEach(k => { if (k.startsWith(pid + "/")) delete C[k]; });
+      Object.entries(v.contribuicoes || {}).forEach(([cid, c]) => C[pid + "/" + cid] = Object.assign({projeto: pid}, c));
       desenharProjetos();
     }, () => { delete projetos[pid]; desenharProjetos(); });
   });
@@ -1389,6 +1479,12 @@ function mesesAte(prazo){
   return (y - h.getFullYear()) * 12 + (m - (h.getMonth() + 1)) + 1;
 }
 
+/* O que está sendo digitado numa meta ou nas reservas não some quando a pessoa vai a outra tela e volta. */
+let metaSuja = false, reservaSuja = false;
+$("pjLista").addEventListener("input", () => { metaSuja = true; });
+$("pjLista").addEventListener("click", e => { if (e.target.closest(".cSalvar,.eSalvar,.eArq,[data-delc]")) metaSuja = false; }, true);
+$("cReservas").addEventListener("input", () => { reservaSuja = true; });
+$("cReservas").addEventListener("click", e => { if (e.target.closest("#rOk")) reservaSuja = false; }, true);
 function desenharProjetos(){
   const ids = Object.keys(projetos);
   const ativos = ids.filter(p => !projetos[p].arquivado), arq = ids.filter(p => projetos[p].arquivado);
@@ -1406,7 +1502,7 @@ function desenharProjetos(){
         `<div class="linha"><span>${esc(q)}</span><span>${v < 0 ? "−" : ""}${brl(Math.abs(v))}</span></div>`).join("")
       : `<div class="muted">${souMestre ? "Nenhuma meta ainda. Crie a primeira abaixo, por exemplo a reserva de emergência." : "Nenhuma meta liberada para você ainda."}</div>`);
 
-  $("pjLista").innerHTML = ativos.map(p => cartaoProjeto(p, podeProjeto(p))).join("");
+  if (!metaSuja) $("pjLista").innerHTML = ativos.map(p => cartaoProjeto(p, podeProjeto(p))).join("");
   show($("pjArqCard"), arq.length > 0);
   $("pjArquivados").innerHTML = arq.map(p => cartaoProjeto(p, podeProjeto(p))).join("");
   show($("pjEmerg"), souMestre && !Object.values(catalogo).some(c => c.tipo === "emergencia"));

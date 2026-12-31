@@ -76,6 +76,12 @@ Android, no Chrome: menu ⋮ > Instalar app. iPhone, no Safari: Compartilhar > A
 - Com gasto escondido, a tela do filho diz "Gastos mostrados", porque a soma não é a da casa, e o limite não aparece.
 - Se o acesso já está ligado, a permissão muda na mesma gravação da escolha. Trazer a aba Casa de volta pede "Ligar".
 
+## Voltar
+- Cada tela, janela e "Ver como" é um passo no histórico (`nav`, `entra`, `voltar`, `popstate`). O voltar do Android, a seta no alto, o Fechar e o toque fora da janela desfazem um passo. No último, o app avisa antes de sair.
+- Janela com algo digitado pergunta "Sair sem salvar?". O que foi digitado em Reservas e em uma meta fica ao trocar de tela.
+- "Ver como" guarda o que é do mestre em `guardado` e volta sem recarregar o app. A faixa com "Voltar" fica presa no alto.
+- Tela nova: use `abrir()` ou `navegar()`. Janela nova: `abrirFolha()`; se ela sai de outra janela, passe como terceiro argumento a função que reabre a anterior.
+
 ## Abertura do app
 - "Carregando…" aparece desde o início. Depois de 10 segundos sem resposta, ou em caso de erro, aparece um aviso com "Tentar de novo". Isso fica num script próprio, antes do Firebase, e funciona mesmo se o resto não carregar.
 - Banco sem resposta não é tratado como falta de acesso. Erro numa tela mostra o aviso só nela.
