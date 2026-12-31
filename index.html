@@ -249,6 +249,8 @@ const AREAS = {
 };
 const PESSOAS = ["Alex","Indiara","Pedro","Sophia"], FILHOS = ["mesada-pedro","mesada-sophia"];
 const AREA_VISAO = "visao-casa", AREA_AVISOS = "avisos", OCULTAS = ["conta-santander","cartao"], ESPELHO = ["conta-santander","cartao","indiara-conta","indiara-cartao","mesada-pedro","mesada-sophia"], PESSOAL = "Gasto pessoal do Alex", DEVOLUCAO = "Devolução de empréstimo";
+/* Cada filho pode ter uma Casa só dele, sem o que o mestre escondeu: um informe e uma caixa de avisos em áreas próprias. */
+const CRIANCAS = ["Pedro","Sophia"], visaoDe = q => "visao-" + q.toLowerCase(), avisosDe = q => "avisos-" + q.toLowerCase(), ESPELHO_FILHO = ESPELHO.concat("casa");
 const AREA_PLANO = "plano", ANUAIS_COMUNS = ["IPVA","Seguro do carro","Material escolar","Aniversários","Dia das Crianças","Natal"];
 const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const CARTOES = ["cartao","indiara-cartao"], AREA_EMPRESA = "mei", AREA_FAMILIA_INVEST = "investimentos";
@@ -291,6 +293,7 @@ const AGORA = () => firebase.database.ServerValue.TIMESTAMP;
 
 let eu = null, souMestre = false, minhasPerms = {}, catalogo = {};
 let dados = {}, faltaLer = new Set(), ouvintes = [];   // dados[area] = tudo o que há na área, ao vivo
+let minhaVisao = AREA_VISAO, minhaAvisos = AREA_AVISOS;   // de onde esta pessoa lê o informe da Casa e onde avisa gastos
 let limitado = false, vendo = "", virtuais = new Set();   // limitado = lê o informe da Casa; virtuais = contas que vêm dele; vendo = quem o mestre está simulando
 let esp = "", mes = "", tela1 = "vInicio", verPor = "categoria";
 
@@ -321,7 +324,7 @@ const areasDe = e => minhasAreas().filter(a => e === "Casa"
 function espacos(){
   const l = [], grupos = new Set(minhasAreas().filter(a => !virtuais.has(a)).map(grupoDe));
   const pess = PESSOAS.filter(p => grupos.has(p));
-  if (grupos.has("Família") || pess.length > 1 || limitado) l.push("Casa");
+  if (grupos.has("Família") || limitado) l.push("Casa");
   return l.concat(pess, grupos.has("Empresa") ? ["Empresa"] : []);
 }
 
@@ -429,7 +432,7 @@ function parcelas(a, m, casa){
   doMes(itens, ult).forEach(i => {
     dias[i.data] = (dias[i.data] || 0) + 1;
     const p = parcelaDe(i.descricao);
-    if (p && !ehEstorno(i) && p[0] + k <= p[1] && !(casa && ehFora(i))) { v += i.valorCentavos; n++; }
+    if (p && !ehEstorno(i) && p[0] + k <= p[1] && !(casa && (ehFora(i) || casa.esc && casa.esc(i)))) { v += i.valorCentavos; n++; }
   });
   const dia = Number((Object.entries(dias).sort((x, y) => y[1] - x[1])[0] || ["2000-01-20"])[0].slice(8));
   return n ? {v, n, data: m + "-" + p2(Math.min(dia, ultimoDia(m)))} : null;
@@ -448,7 +451,7 @@ function aVencer(areas, m, casa){
   fixasDe(areas).forEach(f => { if (!pago[f.id] && !(f.pular || {})[m] && !(f.desde && f.desde > m)) l.push({nome:f.nome, v:f.valorCentavos, data:dataFixa(f, m), entrada:!!f.entrada, fixa:f}); });
   const hoje = hojeISO(), futuros = doMes(itensDe(areas), m).filter(i => i.data > hoje);
   CARTOES.filter(a => areas.includes(a)).forEach(a => {
-    const d = futuros.filter(i => i.area === a && !(casa && ehFora(i)));
+    const d = futuros.filter(i => i.area === a && !(casa && (ehFora(i) || casa.esc && casa.esc(i))));
     if (d.length) l.push({nome:"Fatura · " + nomeConta(a), v:d.reduce((s, i) => s - noSaldo(i), 0), data:d[0].data, area:a});
     else { const p = parcelas(a, m, casa); if (p) l.push({nome:"Fatura · " + nomeConta(a), v:p.v, data:p.data, area:a, obs:p.n > 1 ? `Só as ${p.n} parcelas já certas` : "Só 1 parcela já certa"}); }
   });
@@ -484,7 +487,8 @@ function entradasCasa(m){
   areasDe("Casa").filter(a => !ehInvest(a) && !virtuais.has(a) && !(souMestre && OCULTAS.includes(a))).forEach(a => doMes(itensDe([a]), m).forEach(i => {
     const f = efeito(i, "Casa"); if (f && f.t === "entrada" && i.data <= hojeISO()) por(grupoDe(a) === "Família" ? String(nomesMembros[i.autor] || "Dinheiro vivo").split(" ")[0] : grupoDe(a), f.v); }));
   let semAlex = false;
-  if (souMestre) { const v = entrouParaCasa(m), x = v === null ? resumo(doMes(itensDe(OCULTAS), m).filter(i => i.data <= hojeISO()), "Casa") : null; por("Alex", v === null ? x.entrou + x.usado : v); }
+  if (minhaVisao !== AREA_VISAO) { Object.keys(t).forEach(q => delete t[q]); Object.entries(inf).forEach(([q, v]) => por(q, v)); semAlex = !visao().semEntradas && inf.Alex === undefined; }
+  else if (souMestre) { const v = entrouParaCasa(m), x = v === null ? resumo(doMes(itensDe(OCULTAS), m).filter(i => i.data <= hojeISO()), "Casa") : null; por("Alex", v === null ? x.entrou + x.usado : v); }
   else { [...new Set([...virtuais].map(grupoDe))].forEach(q => por(q, inf[q] || 0)); semAlex = virtuais.has(OCULTAS[0]) && inf.Alex === undefined; }
   const lista = Object.entries(t).sort((a, b) => b[1] - a[1]); return {lista, total: lista.reduce((s, x) => s + x[1], 0), semAlex};
 }
@@ -515,8 +519,10 @@ function livre(e){
 
 /* ---------- LIMITE DA FAMÍLIA ----------
    Conta a compra no dia em que foi feita. Contas fixas e parcelas de compras antigas ficam de fora: já têm lugar na previsão. */
-const visao = () => dados[AREA_VISAO] || {}, limites = () => visao().limites || {};
-const avisos = () => Object.entries((dados[AREA_AVISOS] || {}).itens || {}).map(([id, x]) => Object.assign({id}, x));
+const visao = () => dados[minhaVisao] || {}, limites = () => visao().limites || {};
+const areasAvisos = () => souMestre ? [AREA_AVISOS].concat(CRIANCAS.map(avisosDe)) : [minhaAvisos];
+const avisos = () => [].concat(...areasAvisos().map(a => Object.entries((dados[a] || {}).itens || {}).map(([id, x]) => Object.assign({id, caixa:a}, x))));
+const podeAvisarGasto = () => !souMestre && minhasPerms[minhaAvisos] === "editar";
 function compraEm(i){
   if (i.compra) return i.compra;
   const c = ehCartao(i.area) && String(i.descricao || "").match(/compra (\d{1,2})\/(\d{1,2})/); if (!c) return i.data;
@@ -529,7 +535,7 @@ const somaDias = (d, n) => { const [y, m, k] = d.split("-").map(Number), t = new
 function gastoDoLimite(de, ate){
   const areas = areasDe("Casa"), fixas = idsFixas(areas, [...new Set([de.slice(0, 7), ate.slice(0, 7), somaMes(ate.slice(0, 7), 1)])]);
   const v = itensDe(areas).reduce((s, i) => { const d = compraEm(i); if (d < de || d > ate || i.fora || parcelaAntiga(i) || fixas.has(i.area + "/" + i.id)) return s; const f = efeito(i, "Casa"); return f && f.t === "gasto" ? s + f.v : s; }, 0);
-  return Math.max(0, v + avisos().filter(x => x.data >= de && x.data <= ate).reduce((s, x) => s + (x.valorCentavos || 0), 0));
+  return Math.max(0, v + avisos().concat(Object.values(visao().avisados || {})).filter(x => x.data >= de && x.data <= ate).reduce((s, x) => s + (x.valorCentavos || 0), 0));
 }
 function situacaoLimite(){
   const hoje = hojeISO(), s0 = inicioSemana(hoje), s1 = somaDias(s0, 6), m = hoje.slice(0, 7), L = limites();
@@ -538,26 +544,54 @@ function situacaoLimite(){
 }
 const linhaLimite = (t, x) => x ? `<div class="linha"><span>${t}</span><span class="v">${x.resta >= 0 ? "restam " + brl(x.resta) : "passou " + brl(-x.resta)}</span></div><div class="bar"><i style="width:${Math.min(100, Math.round(x.gasto / x.lim * 100))}%"></i></div><div class="muted" style="margin:4px 0 8px">${brl(x.gasto)} de ${brl(x.lim)}, até ${diaMes(x.ate)}</div>` : "";
 
+/* ---------- O QUE CADA FILHO NÃO VÊ NA CASA ----------
+   plano/criancas/{Pedro|Sophia}: semCasa, semEntradas, semPrevisao, cats/{categoria}, itens/{area__id}.
+   O que está escondido não vai para o informe do filho, então não chega ao aparelho dele. */
+const regraDe = q => (plano().criancas || {})[q] || {};
+const temChave = o => Object.keys(o || {}).length > 0;
+const restrito = q => { const c = regraDe(q); return !!(c.semCasa || c.semEntradas || c.semPrevisao || temChave(c.cats) || temChave(c.itens)); };
+const chaveItem = i => i.area + "__" + i.id;
+/* Esconder uma compra esconde as outras parcelas dela. Esconder o pagamento de uma conta fixa esconde a conta e os outros pagamentos. */
+function escondidos(q){
+  const c = regraDe(q), cats = c.cats || {}, its = c.itens || {}, porCat = i => !!cats[catBase(i)] || !!cats[PESSOAL] && ehPessoal(i);
+  if (!temChave(cats) && !temChave(its)) return {porCat, item:() => false, fixa:() => false, irmaos:i => [chaveItem(i)]};
+  const todos = itensDe(ESPELHO_FILHO), meses = [...new Set(todos.map(i => (i.data || "").slice(0, 7)).filter(Boolean))], pagos = meses.map(m => pagamentosDoMes(ESPELHO_FILHO, m));
+  const chaves = new Set(todos.filter(i => its[chaveItem(i)]).map(chaveParcela).filter(Boolean)), fixas = new Set(), serie = new Set();
+  fixasDe(ESPELHO_FILHO).filter(f => !f.entrada).forEach(f => { const ps = pagos.map(p => p[f.id]).filter(Boolean); if (cats[f.categoria] || ps.some(i => its[chaveItem(i)])) { fixas.add(f.id); ps.forEach(i => serie.add(chaveItem(i))); } });
+  return {porCat, item: i => porCat(i) || !!its[chaveItem(i)] || chaves.has(chaveParcela(i)) || serie.has(chaveItem(i)), fixa: f => fixas.has(f.id),
+    irmaos: i => { const k = chaveParcela(i), f = fixasDe(ESPELHO_FILHO).find(f => pagos.some(p => p[f.id] && chaveItem(p[f.id]) === chaveItem(i)));
+      return todos.filter(j => k && chaveParcela(j) === k).concat(f ? pagos.map(p => p[f.id]).filter(Boolean) : [], i).map(chaveItem); }};
+}
 /* ---------- O INFORME DA CASA ----------
    Só o app do mestre escreve. Entram os gastos da casa, com o valor de verdade, e quanto cada um pôs na casa no mês.
    Saldos, transferências e o detalhe das entradas ficam de fora. Gastos dos outros vão sem a descrição. */
-function montarVisao(){
-  const itens = {}, m0 = hojeISO().slice(0, 7), casa = areasDe("Casa"), todos = itensDe(ESPELHO);
-  const meses = [...new Set(todos.map(i => (i.data || "").slice(0, 7)))], fixas = idsFixas(casa, meses);
+function montarVisao(q){   // q = filho com a Casa própria; sem q, o informe comum
+  const itens = {}, m0 = hojeISO().slice(0, 7), casa = areasDe("Casa"), lista = q ? ESPELHO_FILHO : ESPELHO, todos = itensDe(lista), E = q ? escondidos(q) : null, R = q ? regraDe(q) : {};
+  const meses = [...new Set(todos.map(i => (i.data || "").slice(0, 7)))], fixas = idsFixas(casa, meses), mostraNome = a => OCULTAS.includes(a) || a === "casa";
   todos.forEach(i => {
-    const f = efeito(i, "Casa"); if (!f || f.t !== "gasto") return;
-    const meu = OCULTAS.includes(i.area), pes = ehPessoal(i), x = {area:i.area, data:i.data, valorCentavos:i.valorCentavos, categoria: pes ? (f.v < 0 ? ESTORNO : "") + PESSOAL : i.categoria || PENDENTE,
-      descricao: pes ? PESSOAL : !meu ? "Gasto de " + grupoDe(i.area) : String(i.descricao || "").replace(/ · fat\..*$/, "").replace(/\s*\((extr|fat)\.[^)]*\)\s*$/i, "")};
+    const f = efeito(i, "Casa"); if (!f || f.t !== "gasto" || !i.data || E && E.item(i)) return;
+    const pes = ehPessoal(i), x = {area:i.area, data:i.data, valorCentavos:i.valorCentavos, categoria: pes ? (f.v < 0 ? ESTORNO : "") + PESSOAL : i.categoria || PENDENTE,
+      descricao: pes ? PESSOAL : !mostraNome(i.area) ? "Gasto de " + grupoDe(i.area) : String(i.descricao || "").replace(/ · fat\..*$/, "").replace(/\s*\((extr|fat)\.[^)]*\)\s*$/i, "")};
     const d = compraEm(i); if (d !== i.data) x.compra = d;
     if (parcelaAntiga(i) || fixas.has(i.area + "/" + i.id)) x.fora = true;
     itens[i.area + "__" + i.id] = x;
   });
-  const previsao = {}; [0, 1, 2].forEach(k => { const m = somaMes(m0, k); aVencer(ESPELHO, m, true).filter(x => !x.entrada && !x.item).forEach((x, n) => {
-    const a = x.area || x.fixa.area, y = {area:a, nome:x.area ? "Fatura do cartão de " + grupoDe(a) : OCULTAS.includes(a) ? x.nome : "Conta fixa de " + grupoDe(a), v:x.v, data:x.data}; if (x.obs) y.obs = x.obs; previsao[m + "_" + p2(n)] = y; }); });
-  const entradas = {}; for (let k = 1 - MESES_BARRAS; k <= 0; k++) { const m = somaMes(m0, k), e = {}, v = entrouParaCasa(m); if (v !== null) e.Alex = v;
-    PESSOAS.filter(p => p !== "Alex").forEach(p => { const t = resumo(doMes(itensDe(ESPELHO.filter(a => grupoDe(a) === p)), m).filter(i => i.data <= hojeISO()), "Casa").entrou; if (t) e[p] = t; }); if (Object.keys(e).length) entradas[m] = e; }
-  return {itens, previsao, entradas};
+  const previsao = {}; if (!R.semPrevisao) [0, 1, 2].forEach(k => { const m = somaMes(m0, k); aVencer(lista, m, E ? {esc:E.item} : true).filter(x => !x.entrada && !x.item && !(E && x.fixa && E.fixa(x.fixa))).forEach((x, n) => {
+    const a = x.area || x.fixa.area, y = {area:a, nome:x.area ? "Fatura do cartão de " + grupoDe(a) : mostraNome(a) ? x.nome : "Conta fixa de " + grupoDe(a), v:x.v, data:x.data}; if (x.obs) y.obs = x.obs; previsao[m + "_" + p2(n)] = y; }); });
+  const entradas = {}; if (!R.semEntradas) for (let k = 1 - MESES_BARRAS; k <= 0; k++) { const m = somaMes(m0, k), e = {}, v = entrouParaCasa(m);
+    if (q) entradasCasa(m).lista.forEach(([p, t]) => { if (p !== "Alex" || v !== null) e[p.replace(/[.#$\[\]\/]/g, " ")] = t; });
+    else { if (v !== null) e.Alex = v;
+      PESSOAS.filter(p => p !== "Alex").forEach(p => { const t = resumo(doMes(itensDe(ESPELHO.filter(a => grupoDe(a) === p)), m).filter(i => i.data <= hojeISO()), "Casa").entrou; if (t) e[p] = t; }); }
+    if (Object.keys(e).length) entradas[m] = e; }
+  const v = {itens, previsao, entradas}; if (!q) return v;
+  // Com gasto escondido, o total do filho não é o da casa: a tela dele diz isso, e o limite não aparece.
+  if (temChave(R.cats) || temChave(R.itens)) v.parcial = true;
+  else { if (limites().semanaCentavos || limites().mesCentavos) v.limites = {semanaCentavos: limites().semanaCentavos || 0, mesCentavos: limites().mesCentavos || 0};
+    const av = avisos().filter(x => x.caixa !== avisosDe(q)); if (av.length) v.avisados = Object.fromEntries(av.map(x => [x.id, {data:x.data, valorCentavos:x.valorCentavos || 0}])); }
+  if (R.semEntradas) v.semEntradas = true;
+  return v;
 }
+const visaoDoFilho = q => restrito(q) && !regraDe(q).semCasa ? montarVisao(q) : null;
 const ordenado = o => o && typeof o === "object" ? "{" + Object.keys(o).sort().map(k => k + ":" + ordenado(o[k])).join() + "}" : JSON.stringify(o ?? null);
 let esperaVisao = 0;
 function sincronizarVisao(){
@@ -570,6 +604,12 @@ function sincronizarVisao(){
     if (tem.temReserva !== undefined) mud.temReserva = null;
     if (tem.em !== hojeISO()) mud.em = hojeISO();
     if (Object.keys(mud).length) try { await base.child("areas/" + AREA_VISAO).update(mud); } catch (e) { console.warn("visão", e); }
+    for (const q of CRIANCAS) {
+      const n = visaoDoFilho(q) || {}, t = dados[visaoDe(q)] || {}, m = {}, junto = ["itens","previsao","entradas"];
+      new Set(Object.keys(n).concat(Object.keys(t))).forEach(k => { if (!junto.includes(k)) { if (ordenado(n[k]) !== ordenado(t[k])) m[k] = n[k] ?? null; return; }
+        const a = n[k] || {}, b = t[k] || {}; new Set(Object.keys(a).concat(Object.keys(b))).forEach(c => { if (ordenado(a[c]) !== ordenado(b[c])) m[k + "/" + c] = a[c] ?? null; }); });
+      if (Object.keys(m).length) try { await base.child("areas/" + visaoDe(q)).update(m); } catch (e) { console.warn("visão de " + q, e); }
+    }
   }, 700);
 }
 /* As contas que a pessoa não abre entram pelo informe. */
@@ -633,22 +673,24 @@ async function entrar(user){
   ligarProjetos();
 }
 
-function limitar(){ limitado = !!minhasPerms[AREA_VISAO]; virtuais = new Set(limitado ? ESPELHO.filter(a => OCULTAS.includes(a) || !minhasPerms[a]) : []); virtuais.forEach(a => minhasPerms[a] = "ver"); }
+function limitar(){
+  minhaVisao = CRIANCAS.map(visaoDe).find(a => minhasPerms[a]) || AREA_VISAO; minhaAvisos = CRIANCAS.map(avisosDe).find(a => minhasPerms[a]) || AREA_AVISOS;
+  limitado = !!minhasPerms[minhaVisao]; virtuais = new Set(limitado ? (minhaVisao === AREA_VISAO ? ESPELHO : ESPELHO_FILHO).filter(a => OCULTAS.includes(a) || !minhasPerms[a]) : []); virtuais.forEach(a => minhasPerms[a] = "ver"); }
 /* O mestre confere a tela de outra pessoa com as permissões dela, sem poder mudar nada. */
 function verComo(nome, perms){
-  dados[AREA_VISAO] = Object.assign({}, visao(), montarVisao());
+  dados[AREA_VISAO] = Object.assign({}, visao(), montarVisao()); CRIANCAS.forEach(q => dados[visaoDe(q)] = visaoDoFilho(q) || {});
   vendo = nome; souMestre = false; fecharFolha(); clearTimeout(esperaVisao);
   minhasPerms = {}; Object.keys(perms).forEach(a => minhasPerms[a] = "ver"); limitar(); if (limitado) aplicarVisao();
-  dados[AREA_PLANO] = {}; if (!perms[AREA_AVISOS]) dados[AREA_AVISOS] = {};
+  dados[AREA_PLANO] = {}; [AREA_AVISOS].concat(CRIANCAS.map(avisosDe)).forEach(a => { if (!perms[a]) dados[a] = {}; });
   Object.keys(projetos).forEach(p => { if (!perms[PREFIXO_PROJETO + p]) delete projetos[p]; });
   esp = espacos()[0] || ""; show($("cPessoas"), false); show($("cReservas"), false); show($("pjNovoCard"), false); abrir("vInicio");
 }
 /* Um ouvinte por área: tudo o que está na tela sai de "dados", sempre atual. */
 function ligarDados(){
-  const areas = minhasAreas().filter(a => !virtuais.has(a)).concat(souMestre ? [AREA_PLANO] : [], souMestre || limitado ? [AREA_VISAO] : [], souMestre || minhasPerms[AREA_AVISOS] ? [AREA_AVISOS] : []); faltaLer = new Set(areas);
+  const areas = minhasAreas().filter(a => !virtuais.has(a)).concat(souMestre ? [AREA_PLANO] : [], souMestre ? [AREA_VISAO, AREA_AVISOS].concat(CRIANCAS.map(visaoDe), CRIANCAS.map(avisosDe)) : [], !souMestre && limitado ? [minhaVisao] : [], !souMestre && minhasPerms[minhaAvisos] ? [minhaAvisos] : []); faltaLer = new Set(areas);
   areas.forEach(a => {
     const r = base.child("areas/" + a); ouvintes.push(r);
-    r.on("value", sn => { if (vendo) return; dados[a] = sn.val() || {}; if (limitado && a === AREA_VISAO) aplicarVisao(); faltaLer.delete(a); desenhar(); sincronizarVisao(); }, () => { faltaLer.delete(a); erroLer = true; desenhar(); });
+    r.on("value", sn => { if (vendo) return; dados[a] = sn.val() || {}; if (limitado && a === minhaVisao) aplicarVisao(); faltaLer.delete(a); desenhar(); sincronizarVisao(); }, () => { faltaLer.delete(a); erroLer = true; desenhar(); });
   });
   desenhar(); clearTimeout(esperaLer);
   esperaLer = setTimeout(() => { if (faltaLer.size && !vendo) { demorou = true; desenhar(); } }, 10000);
@@ -679,7 +721,7 @@ function desenharTela(){
   show($("espacos"), l.length > 1);
   $("espacos").innerHTML = l.map(e => `<button type="button" data-e="${esc(e)}" class="${e === esp ? "on" : ""}" aria-pressed="${e === esp}">${esc(e)}</button>`).join("");
   $("espacos").querySelectorAll("button").forEach(b => b.onclick = () => trocarEspaco(b.dataset.e));
-  show($("btnMais"), minhasAreas().some(pode) || (!vendo && minhasPerms[AREA_AVISOS] === "editar"));
+  show($("btnMais"), minhasAreas().some(pode) || (!vendo && podeAvisarGasto()));
   show($("vendoB"), !!vendo); $("vendoB").style.display = vendo ? "flex" : "none";
   if (vendo && !$("vVolta")) { $("vendoB").innerHTML = `<span>Você está vendo o que ${esc(vendo)} vê</span><button type="button" class="small" id="vVolta">Voltar</button>`; $("vVolta").onclick = () => location.reload(); }
   if (!l.length) { $("heroi").innerHTML = `<div class="rot">Nenhuma conta liberada para você ainda. Peça ao Alex.</div>`; $("vInicio").innerHTML = ""; return; }
@@ -704,7 +746,7 @@ function heroi(){
   const num = (rot, v) => `<div class="rot">${rot}</div><div class="num">${brl(v)}</div>`;
   if (esp === "Casa" && limitado) {
     const L = situacaoLimite(), p = L.semana || L.mes, m = hoje.slice(0, 7);
-    if (!p) { h.innerHTML = num(`Já saiu em ${nomeMes(m)}`, resumo(doMes(itensDe(areas), m).filter(i => i.data <= hoje), esp).saiu) + `<div class="rot">${ateQuando(areas)}</div>`; return; }
+    if (!p) { h.innerHTML = num(visao().parcial ? `Gastos mostrados em ${nomeMes(m)}` : `Já saiu em ${nomeMes(m)}`, resumo(doMes(itensDe(areas), m).filter(i => i.data <= hoje), esp).saiu) + `<div class="rot">${ateQuando(areas)}</div>`; return; }
     h.innerHTML = num(p.resta >= 0 ? `Ainda cabe ${L.semana ? "nesta semana" : "neste mês"}` : `Passou do limite ${L.semana ? "da semana" : "do mês"}`, Math.abs(p.resta))
       + `<div class="rot">Limite de ${brl(p.lim)} até ${diaMes(p.ate)}. ${L.semana && L.mes ? (L.mes.resta >= 0 ? `No mês, restam ${brl(L.mes.resta)} de ${brl(L.mes.lim)}.` : `No mês, passou ${brl(-L.mes.resta)} de ${brl(L.mes.lim)}.`) : ""}</div>
       <div class="rot" style="margin-top:6px">É o limite combinado com o Alex, não o saldo da conta. ${ateQuando(areas)}</div>`;
@@ -744,6 +786,9 @@ function ateQuando(areas){
   return d ? `Dados até ${diaMes(d)}.` : "";
 }
 
+/* A Casa de um filho em que faltam gastos: os títulos não dizem que o total é o da casa. */
+const parcial = () => esp === "Casa" && !souMestre && !!visao().parcial;
+
 /* ---------- INÍCIO ---------- */
 function inicio(){
   const areas = areasDe(esp), itens = itensDe(areas), hoje = hojeISO(), m0 = hoje.slice(0, 7); let h = "";
@@ -758,7 +803,7 @@ function inicio(){
   if (esp === "Casa" && !souMestre && avisos().length) h += `<div class="card"><h2>Esperando o Alex confirmar</h2>${avisos().map((x, k) => `<button type="button" class="toque ${k ? "" : "semborda"}" data-av="${esc(x.id)}"><span><b>${esc(x.descricao || x.categoria)}</b><span class="muted">${diaMes(x.data)} · ${esc(x.quem || "")}</span></span><span class="v">${brl(x.valorCentavos)}</span></button>`).join("")}</div>`;
   if (prox.length) h += `<div class="card"><h2>Vence em seguida</h2>${prox.map((x, k) => `<button type="button" class="toque ${k ? "" : "semborda"}" data-prox="${k}"><span><b>${esc(x.nome)}</b><span class="muted">${x.data < hoje ? "Era para " : ""}${diaMes(x.data)}${x.entrada ? ", entrada" : ""}${x.obs ? ". " + esc(x.obs) : ""}</span></span><span class="v ${x.entrada ? "mais" : ""}">${x.entrada ? "+" : ""}${brl(x.v)}</span></button>`).join("")}</div>`;
   const pv = esp === "Empresa" ? [] : previstas(esp, m1).filter(x => !x.entrada);
-  if (pv.length) h += `<div class="card"><h2>Contas fixas de ${esc(nomeMes(m1))}</h2><div class="big">${brl(pv.reduce((s, x) => s + x.v, 0))}</div><div class="muted">${pv.length} ${pv.length > 1 ? "contas previstas" : "conta prevista"}</div>
+  if (pv.length) h += `<div class="card"><h2>${parcial() ? "Contas mostradas" : "Contas fixas"} de ${esc(nomeMes(m1))}</h2><div class="big">${brl(pv.reduce((s, x) => s + x.v, 0))}</div><div class="muted">${pv.length} ${pv.length > 1 ? "contas previstas" : "conta prevista"}</div>
     <details><summary>Ver a lista</summary>${pv.map(x => `<div class="linha"><span>${esc(x.nome)}<span class="muted" style="display:block">${diaMes(x.data)}${x.obs ? ". " + esc(x.obs) : ""}</span></span><span class="v">${brl(x.v)}</span></div>`).join("")}</details></div>`;
   if (esp === "Casa" && souMestre) h += cartaoReservas();
   if (esp === "Empresa") h += cartaoEmpresa(itens);
@@ -800,12 +845,12 @@ function cartaoGastos(itens){
   const pos = lista.filter(x => x[1] > 0), ordem = Object.values(COR_CAT), cinza = pos.filter(x => cor(x[0]) === "--g0").reduce((s, x) => s + x[1], 0);
   const fat = pos.filter(x => cor(x[0]) !== "--g0").sort((a, b) => ordem.indexOf(cor(a[0])) - ordem.indexOf(cor(b[0]))).map(x => [x[0], x[1], cor(x[0])]).concat(cinza ? [["Demais", cinza, "--g0"]] : []);
   const cart = CARTOES.filter(a => areasDe(esp).includes(a) && itensDe([a]).length && !doMes(itensDe([a]), mes).length && mes <= hojeISO().slice(0, 7));
-  return `<div class="card">${passo()}<h2>Para onde foi</h2>
+  return `<div class="card">${passo()}<h2>${parcial() ? "Gastos mostrados" : "Para onde foi"}</h2>
     <div class="big">${brl(r.saiu)}</div>
     ${esp === "Casa" ? `<div class="op" style="margin:10px 0">${[["categoria","Por categoria"],["dono","Por pessoa"]].map(([k, t]) => `<button type="button" data-por="${k}" class="${verPor === k ? "on" : ""}">${t}</button>`).join("")}</div>` : ""}
     ${lista.length ? `<div class="pizza">${pizza(fat)}<div class="leg">${lista.map(([c, v], k) => `<${porDono ? "div" : "button type=\"button\""} class="toque ${k ? "" : "semborda"}" ${porDono ? "" : `data-cat="${esc(c)}"`}><span><i style="background:var(${cor(c)})"></i>${esc(c === PENDENTE ? "Sem categoria" : c)}</span><span class="v">${brl(v)}</span></${porDono ? "div" : "button"}>`).join("")}</div></div>` : `<div class="muted">Nada lançado neste mês.</div>`}
     ${porDono && r.donos["Dinheiro vivo"] < 0 ? `<div class="nota">Em dinheiro vivo, voltou mais do que saiu neste mês.</div>` : ""}
-    ${cart.length ? `<div class="nota">Sem a fatura de ${esc(nomeMes(mes))} (${esc(cart.map(a => nomeConta(a)).join(", "))}), o gasto real foi maior.</div>` : ""}</div>`;
+    ${cart.length && !parcial() ? `<div class="nota">Sem a fatura de ${esc(nomeMes(mes))} (${esc(cart.map(a => nomeConta(a)).join(", "))}), o gasto real foi maior.</div>` : ""}</div>`;
 }
 /* O limite que a família vê. Quando cai salário depois da última mudança, o app sugere rever. */
 function cartaoLimite(){
@@ -865,8 +910,8 @@ function barras(itens){
       return `<g class="mes ${x.m === mes ? "on" : ""}" data-m="${x.m}"><title>${esc(nomeMes(x.m))}: ${soSaiu ? "" : `entrou ${brl(x.entrou)}, `}saiu ${brl(x.saiu)}</title><rect class="fundo" x="${x0+1}" y="2" width="${larg-2}" height="${H-4}" rx="6"/>${soSaiu ? "" : coluna(cx - bl - 1, x.entrou, "--g3", bl)}${coluna(soSaiu ? cx - bl / 2 : cx + 1, x.saiu, "--g2", bl)}<text x="${cx}" y="${H-8}" text-anchor="middle">${esc(nomeMes(x.m, true))}</text></g>`; }).join("")}</svg></div>
     ${s && lim ? `<div class="linha"><b>${esc(nomeMes(s.m))}</b><span class="v">${!souMestre ? "" : s.m === m0 && s.sobrou < 0 ? "Ainda em andamento" : (s.sobrou >= 0 ? "Sobrou " : "Faltou ") + brl(Math.abs(s.sobrou))}</span></div>
       ${s.e.lista.length ? `<div class="linha"><b>Entradas da casa no mês</b><span class="v mais">${brl(s.e.total)}</span></div>${s.e.lista.map(([q, v]) => `<div class="linha" style="padding:3px 0 3px 12px"><span>${esc(q)}</span><span class="v">${brl(v)}</span></div>`).join("")}` : ""}
-      <div class="linha"><b>Gastos da casa no mês</b><span class="v">${brl(s.saiu)}</span></div>
-      ${souMestre ? (reservaVale(s.m) ? "" : `<div class="muted">A família não vê as suas entradas neste mês, porque a reserva ainda não valia.</div>`) : s.e.semAlex ? `<div class="muted">As entradas do Alex não aparecem neste mês.</div>` : limites().semanaCentavos || limites().mesCentavos ? `<div class="muted">Ainda há contas a vencer. Para saber quanto cabe gastar, veja o limite no alto.</div>` : ""}` : s ? `<div class="linha"><b>${esc(nomeMes(s.m))}</b><span class="v">${s.m === m0 && s.sobrou < 0 ? "Ainda em andamento" : (s.sobrou >= 0 ? "Sobrou " : "Faltou ") + brl(Math.abs(s.sobrou))}</span></div><div class="muted">Entrou ${brl(s.entrou)} e saiu ${brl(s.saiu + s.retirada)}${s.m === m0 ? " até agora" : ""}.${s.extras ? ` Das entradas, ${brl(s.extras)} são extras, como 13º e férias.` : ""}${s.usado ? ` Mais ${brl(s.usado)} do empréstimo devolvido, usados na casa.` : ""}</div>` : ""}`;
+      <div class="linha"><b>${parcial() ? "Gastos mostrados no mês" : "Gastos da casa no mês"}</b><span class="v">${brl(s.saiu)}</span></div>
+      ${souMestre ? (reservaVale(s.m) ? "" : `<div class="muted">A família não vê as suas entradas neste mês, porque a reserva ainda não valia.</div>`) : s.e.semAlex ? `<div class="muted">As entradas do Alex não aparecem neste mês.</div>` : !parcial() && (limites().semanaCentavos || limites().mesCentavos) ? `<div class="muted">Ainda há contas a vencer. Para saber quanto cabe gastar, veja o limite no alto.</div>` : ""}` : s ? `<div class="linha"><b>${esc(nomeMes(s.m))}</b><span class="v">${s.m === m0 && s.sobrou < 0 ? "Ainda em andamento" : (s.sobrou >= 0 ? "Sobrou " : "Faltou ") + brl(Math.abs(s.sobrou))}</span></div><div class="muted">Entrou ${brl(s.entrou)} e saiu ${brl(s.saiu + s.retirada)}${s.m === m0 ? " até agora" : ""}.${s.extras ? ` Das entradas, ${brl(s.extras)} são extras, como 13º e férias.` : ""}${s.usado ? ` Mais ${brl(s.usado)} do empréstimo devolvido, usados na casa.` : ""}</div>` : ""}`;
 }
 function pontosSaldo(p){
   const h = Object.assign({}, p.historico); if (p.valor !== null && p.data) h[p.data] = p.valor;
@@ -905,11 +950,13 @@ function movimentos(){
     : filtro === "pend" ? pend : doMes(todos, mes);
   if (filtro.startsWith("c:")) l = l.filter(i => { const f = efeito(i, esp); return (f && f.t !== "entrada" ? f.c : catBase(i)) === filtro.slice(2); });
   l.sort((a, b) => (b.data || "").localeCompare(a.data || "") || (b.criadoEm || 0) - (a.criadoEm || 0));
+  const filhos = souMestre && esp === "Casa" ? CRIANCAS.filter(q => restrito(q) && !regraDe(q).semCasa).map(q => [q, escondidos(q)]) : [];
   let dia = "";
   $("mLista").innerHTML = l.length ? l.slice(0, 400).map(i => {
     const f = efeito(i, esp), entra = noSaldo(i) > 0, cab = i.data !== dia ? `<div class="dia">${dataBR(i.data)}</div>` : ""; dia = i.data;
     const nota = empresaForaDoLugar(i) ? "da empresa, não soma aqui" : !f ? (catBase(i) === "Retirada recebida" ? "da empresa, não conta como salário" : catBase(i) === DEVOLUCAO ? (usadoNaCasa(i) ? brl(usadoNaCasa(i)) + " usados na casa" : "não conta como salário") : "entre contas, não soma") : ehEstorno(i) ? "devolvido" : ehFora(i) ? "fora da Casa, sai da sua reserva" : ehPessoal(i) ? "pessoal, a família vê só o valor" : "";
-    return cab + `<button type="button" class="toque" data-area="${esc(i.area)}" data-id="${esc(i.id)}"><span><b>${esc(limpa(i.descricao) || catBase(i))}</b><span class="muted">${esc([catBase(i) === PENDENTE ? "Sem categoria" : ehEstorno(i) && ENTRADAS.includes(catBase(i)) ? "Estornos e descontos" : catBase(i), nomeConta(i.area), detalhe(i.descricao), nota].filter(Boolean).join(" · "))}</span></span><span class="v ${entra ? "mais" : ""}">${entra ? "+" : ""}${brl(i.valorCentavos || 0)}</span></button>`; }).join("")
+    const naoVeem = i => { const l = escondivel(i.area) && f && f.t === "gasto" ? filhos.filter(x => x[1].item(i)).map(x => x[0]) : []; return l.length ? `${l.join(" e ")} não ${l.length > 1 ? "veem" : "vê"}` : ""; };
+    return cab + `<button type="button" class="toque" data-area="${esc(i.area)}" data-id="${esc(i.id)}"><span><b>${esc(limpa(i.descricao) || catBase(i))}</b><span class="muted">${esc([catBase(i) === PENDENTE ? "Sem categoria" : ehEstorno(i) && ENTRADAS.includes(catBase(i)) ? "Estornos e descontos" : catBase(i), nomeConta(i.area), detalhe(i.descricao), nota, naoVeem(i)].filter(Boolean).join(" · "))}</span></span><span class="v ${entra ? "mais" : ""}">${entra ? "+" : ""}${brl(i.valorCentavos || 0)}</span></button>`; }).join("")
     + (l.length > 400 ? `<div class="nota">Mostrando os 400 mais novos.</div>` : "") : `<div class="muted" style="padding:14px 0">${filtro === "pend" ? "Nada para classificar." : "Nada por aqui."}</div>`;
   $("mLista").querySelectorAll(".toque").forEach(b => b.onclick = () => folhaEditar(b.dataset.area, b.dataset.id));
 }
@@ -943,6 +990,8 @@ function opcoesCategoria(area, sel){
 }
 const parDe = (area, id) => minhasAreas().find(a => a !== area && ((dados[a] || {}).lancamentos || {})[id]);
 
+/* O espaço de cada filho é aberto para os dois, então ali não há o que esconder. */
+const escondivel = a => ESPELHO_FILHO.includes(a) && !FILHOS.includes(a);
 const opNaCasa = v => [["","Aparece normal"],["valor","Só o valor, como gasto pessoal"],["fora","Fica fora: sai da minha reserva"]].map(([k, t]) => `<option value="${k}" ${k === v ? "selected" : ""}>${t}</option>`).join("");
 /* ---------- CORRIGIR UM LANÇAMENTO ---------- */
 function folhaEditar(area, id){
@@ -951,6 +1000,8 @@ function folhaEditar(area, id){
   const est = ehEstorno(i), cb = est && ENTRADAS.includes(catBase(i)) ? PENDENTE : catBase(i);
   const cab = `<div class="big">${brl(i.valorCentavos)}</div><div class="muted">${dataBR(i.data)} · ${esc(nomeConta(area))}${outro ? ` e ${esc(nomeConta(outro))}` : ""}</div>`;
   if (!ed) { abrirFolha(limpa(i.descricao) || cb, cab + `<div class="linha"><span>Categoria</span><span>${esc(i.categoria)}</span></div>`); return; }
+  const ef = efeito(i, "Casa"), filhos = souMestre && !outro && escondivel(area) && (ehFora(i) || ef && ef.t === "gasto") ? CRIANCAS.map(q => { const c = regraDe(q), E = escondidos(q);
+    return {q, E, on: c.semCasa || ehFora(i) || E.item(i), trava: c.semCasa ? `${q} está sem a aba Casa.` : ehFora(i) ? "Fora da Casa, ninguém da família vê." : E.porCat(i) ? `Escondido pela categoria. Mude em Mais, em Quem vê o quê.` : ""}; }) : [];
   abrirFolha("Corrigir", cab
     + (empresaForaDoLugar(i) ? `<div class="aviso" style="margin-top:12px">Isto é da empresa, mas está numa conta pessoal. Se o dinheiro ficou com você, escolha "Retirada recebida".</div>` : "")
     + (outro ? `<div class="nota">Este registro liga as duas contas. Se estiver errado, apague e lance de novo.</div>` : `<label for="eCat">Categoria</label><select id="eCat">${opcoesCategoria(area, cb)}</select>
@@ -958,6 +1009,7 @@ function folhaEditar(area, id){
     + (souMestre && !outro ? `<div id="eUsadoB"><label for="eUsado">Quanto disto foi usado na casa (R$)</label><input type="text" id="eUsado" inputmode="decimal" value="${usadoNaCasa(i) ? emReais(usadoNaCasa(i)) : ""}" placeholder="0,00"><div class="nota">O resto conta como investimento que voltou.</div></div>` : "")
     + `<label for="eDesc">O que foi</label><input type="text" id="eDesc" maxlength="120" value="${esc(i.descricao || "")}">`
     + (souMestre && OCULTAS.includes(area) ? `<label for="ePes">Na Casa</label><select id="ePes">${opNaCasa(statusGasto(i))}</select>` : "")
+    + (filhos.length ? `<div class="muted" style="margin-top:14px;font-weight:600">Na Casa dos filhos</div>${filhos.map(x => `<label class="marca"><input type="checkbox" data-esc="${x.q}" ${x.on ? "checked" : ""} ${x.trava ? "disabled" : ""}> Esconder: ${x.q} não vê</label>${x.trava ? `<div class="nota">${x.trava}</div>` : ""}`).join("")}` : "")
     + (manual && !outro ? `<div class="row"><div><label for="eValor">Valor (R$)</label><input type="text" id="eValor" inputmode="decimal" value="${emReais(i.valorCentavos)}"></div><div><label for="eData">Data</label><input type="date" id="eData" value="${esc(i.data)}"></div></div>` : "")
     + `<div class="row" style="margin-top:16px"><button type="button" id="eOk">Salvar</button>${manual ? `<button type="button" class="danger" id="eDel">Apagar</button>` : ""}</div>`
     + (manual ? "" : `<div class="nota">Veio do extrato ou da fatura, então valor e data não mudam aqui.</div>`));
@@ -970,12 +1022,16 @@ function folhaEditar(area, id){
     if ($("ePes") && $("ePes").value !== statusGasto(i)) tudo[`areas/${AREA_PLANO}/pessoais/${area}/${id}`] = {valor:true, fora:"fora"}[$("ePes").value] || (chaveParcela(i) ? false : null);
     if ($("eUsadoB")) { const u = mud.categoria === DEVOLUCAO && $("eUsado").value.trim() ? lerValor($("eUsado").value, true) : 0; if (u === null || u < 0 || u > (mud.valorCentavos || i.valorCentavos)) { msg($("fMsg"), "Confira quanto foi usado na casa.", "err"); return; } if (u !== usadoNaCasa(i)) tudo[`areas/${AREA_PLANO}/usadoEmCasa/${id}`] = u || null; }
     $("eOk").disabled = true;
-    try { await base.update(tudo); fecharFolha(); } catch (e) { $("eOk").disabled = false; msg($("fMsg"), naoSalvou, "err"); }
+    try {
+      // Primeiro esconde, depois grava o resto: o filho não chega a receber a versão nova do gasto.
+      for (const x of filhos) { const n = $("folhaCorpo").querySelector(`[data-esc="${x.q}"]`).checked; if (!x.trava && n !== !!x.on) await mudarRegra(x.q, c => { if (n) c.itens[chaveItem(i)] = true; else x.E.irmaos(i).forEach(k => delete c.itens[k]); }); }
+      await base.update(tudo); fecharFolha();
+    } catch (e) { $("eOk").disabled = false; msg($("fMsg"), naoSalvou, "err"); }
   };
   if ($("eDel")) $("eDel").onclick = async () => {
     if (!confirm(`Apagar "${limpa(i.descricao) || cb}" de ${brl(i.valorCentavos)}${outro ? " das duas contas" : ""}? Não dá para desfazer.`)) return;
     const tudo = {}; [area].concat(outro || []).forEach(a => tudo[`areas/${a}/lancamentos/${id}`] = null);
-    if (souMestre) { if (statusGasto(i)) tudo[`areas/${AREA_PLANO}/pessoais/${area}/${id}`] = null; if (usadoNaCasa(i)) tudo[`areas/${AREA_PLANO}/usadoEmCasa/${id}`] = null; }
+    if (souMestre) { if (statusGasto(i)) tudo[`areas/${AREA_PLANO}/pessoais/${area}/${id}`] = null; if (usadoNaCasa(i)) tudo[`areas/${AREA_PLANO}/usadoEmCasa/${id}`] = null; CRIANCAS.forEach(q => { if ((regraDe(q).itens || {})[chaveItem(i)]) tudo[`areas/${AREA_PLANO}/criancas/${q}/itens/${chaveItem(i)}`] = null; }); }
     try { await base.update(tudo); fecharFolha(); } catch (e) { msg($("fMsg"), "Não deu para apagar.", "err"); }
   };
 }
@@ -995,7 +1051,7 @@ function vencimentoCartao(area, dia){
   return alvo + "-" + p2(Math.min(v, ultimoDia(alvo)));
 }
 function folhaLancar(pre = {}){
-  const podeAvisar = !souMestre && minhasPerms[AREA_AVISOS] === "editar" && esp !== "Empresa", contas = contasLancar().concat(podeAvisar ? [AREA_AVISOS] : []); if (!contas.length && !contasLancar(true).length) { abrirFolha("Lançar", `<div class="muted">Você ainda não pode lançar neste espaço.</div>`); return; }
+  const podeAvisar = podeAvisarGasto() && esp !== "Empresa", contas = contasLancar().concat(podeAvisar ? [AREA_AVISOS] : []); if (!contas.length && !contasLancar(true).length) { abrirFolha("Lançar", `<div class="muted">Você ainda não pode lançar neste espaço.</div>`); return; }
   let tipo = pre.tipo || "gasto", cat = pre.categoria || "", aberta = false;
   const conta0 = contas.includes(pre.area) ? pre.area : contas.includes(lembra("conta." + esp)) ? lembra("conta." + esp) : contas[0];
   abrirFolha("Lançar", `<div class="op" id="lTipos">${[["gasto","Gasto"],["entrada","Entrada"],["transf","Transferência"]].map(([k, t]) => `<button type="button" data-t="${k}">${t}</button>`).join("")}</div>
@@ -1040,7 +1096,7 @@ function folhaLancar(pre = {}){
     const k = base.child(`areas/${de}/lancamentos`).push().key, desc = $("lDesc").value.trim(), novo = (categoria, descricao, data = dia) => ({data, valorCentavos:v, categoria, descricao:descricao.slice(0, 120), autor:eu.uid, criadoEm:agora}), mud = {};
     let ok;
     if (de === AREA_AVISOS) {
-      mud[`areas/${AREA_AVISOS}/itens/${k}`] = {data:dia, valorCentavos:v, categoria:cat, descricao:desc.slice(0, 90), autor:eu.uid, quem:String(eu.displayName || eu.email || "").split(" ")[0].slice(0, 30), criadoEm:agora};
+      mud[`areas/${minhaAvisos}/itens/${k}`] = {data:dia, valorCentavos:v, categoria:cat, descricao:desc.slice(0, 90), autor:eu.uid, quem:String(eu.displayName || eu.email || "").split(" ")[0].slice(0, 30), criadoEm:agora};
       ok = `${brl(v)} em ${cat}. O aviso foi para o Alex confirmar.`;
     } else if (tipo === "transf") {
       const para = $("lPara").value; if (!para) return erro("Escolha para onde foi.");
@@ -1108,15 +1164,15 @@ function folhaAviso(x){
     <label for="vConta">Pago com</label><select id="vConta"><option value="cartao">Cartão</option><option value="conta-santander">Conta Santander</option><option value="casa">Dinheiro vivo</option></select>
     <label for="vCat">Categoria</label><select id="vCat">${op(GASTOS, x.categoria)}</select>
     <button type="button" class="full" id="vOk">Confirmar</button><button type="button" class="sec full" id="vJa">Tirar, já está lançado</button>`);
-  const tira = {[`areas/${AREA_AVISOS}/itens/${x.id}`]: null}, vai = async mud => { try { await base.update(mud); folhaAvisos(); } catch (e) { msg($("fMsg"), naoSalvou, "err"); } };
+  const tira = {[`areas/${x.caixa}/itens/${x.id}`]: null}, vai = async mud => { try { await base.update(mud); folhaAvisos(); } catch (e) { msg($("fMsg"), naoSalvou, "err"); } };
   $("vOk").onclick = () => { const a = $("vConta").value, venc = ehCartao(a) ? vencimentoCartao(a, x.data) : x.data, c = $("vCat").value, d = x.descricao || c;
     vai(Object.assign({[`areas/${a}/lancamentos/${x.id}`]: {data:venc, valorCentavos:x.valorCentavos, categoria:c, descricao:venc === x.data ? d : `${d} (compra ${diaMes(x.data)})`, autor:eu.uid, criadoEm:AGORA()}}, tira)); };
   $("vJa").onclick = () => vai(tira);
 }
 function folhaMeuAviso(x){
-  const meu = x.autor === eu.uid && !vendo && minhasPerms[AREA_AVISOS] === "editar";
-  abrirFolha(x.descricao || x.categoria, `<div class="big">${brl(x.valorCentavos)}</div><div class="muted">${dataBR(x.data)} · ${esc(x.categoria)}</div><div class="nota">O Alex ainda vai confirmar. O valor já desconta do limite.</div>${meu ? `<button type="button" class="danger full" id="aCanc">Cancelar o aviso</button>` : ""}`);
-  if ($("aCanc")) $("aCanc").onclick = async () => { try { await base.child(`areas/${AREA_AVISOS}/itens/${x.id}`).remove(); fecharFolha(); } catch (e) { msg($("fMsg"), naoSalvou, "err"); } };
+  const meu = x.autor === eu.uid && !vendo && podeAvisarGasto();
+  abrirFolha(x.descricao || x.categoria, `<div class="big">${brl(x.valorCentavos)}</div><div class="muted">${dataBR(x.data)} · ${esc(x.categoria)}</div><div class="nota">O Alex ainda vai confirmar. ${visao().parcial ? "" : "O valor já desconta do limite."}</div>${meu ? `<button type="button" class="danger full" id="aCanc">Cancelar o aviso</button>` : ""}`);
+  if ($("aCanc")) $("aCanc").onclick = async () => { try { await base.child(`areas/${x.caixa}/itens/${x.id}`).remove(); fecharFolha(); } catch (e) { msg($("fMsg"), naoSalvou, "err"); } };
 }
 /* Um gasto que vem uma vez por ano. Cadastrado depois do dia 20, começa a separar no mês seguinte. */
 const comecoReserva = () => { const h = hojeISO(); return Number(h.slice(8)) > 20 ? somaMes(h.slice(0, 7), 1) : h.slice(0, 7); };
@@ -1497,10 +1553,39 @@ $("btnAddPessoa").onclick = async () => {
    Conta, cartão, investimentos e empresa do mestre ficam fechados. Metas e investimentos da família não mudam aqui. */
 function acessoCombinado(nome){
   const p = PESSOAS.find(x => x !== "Alex" && semAcento(nome).split(" ").includes(semAcento(x))); if (!p) return null;
-  const crianca = ["Pedro","Sophia"].includes(p), x = {[AREA_VISAO]:"ver", [AREA_AVISOS]:"editar", casa: crianca ? "ver" : "editar", "investimentos-pessoais":null, [AREA_EMPRESA]:null};
+  const crianca = CRIANCAS.includes(p), x = {[AREA_VISAO]:"ver", [AREA_AVISOS]:"editar", casa: crianca ? "ver" : "editar", "investimentos-pessoais":null, [AREA_EMPRESA]:null};
+  if (crianca) CRIANCAS.forEach(q => x[visaoDe(q)] = x[avisosDe(q)] = null);
+  if (crianca && restrito(p)) { x[AREA_VISAO] = x[AREA_AVISOS] = x.casa = null; if (regraDe(p).semCasa) x[AREA_FAMILIA_INVEST] = null; else { x[visaoDe(p)] = "ver"; x[avisosDe(p)] = "editar"; } }
   OCULTAS.forEach(a => x[a] = null);
   Object.keys(AREAS).forEach(a => { const g = grupoDe(a); if (g === p) x[a] = "editar"; else if (["Pedro","Sophia"].includes(g)) x[a] = "ver"; else if (g === "Indiara") x[a] = null; });
-  return {pessoa:p, perms:x, texto: crianca ? `a Casa, o próprio espaço e o de ${p === "Pedro" ? "Sophia" : "Pedro"}` : "a Casa, o próprio espaço e o de Pedro e Sophia"};
+  return {pessoa:p, perms:x, texto: crianca ? `${regraDe(p).semCasa ? "" : restrito(p) ? "a Casa sem o que você escondeu, " : "a Casa, "}o próprio espaço e o de ${p === "Pedro" ? "Sophia" : "Pedro"}${regraDe(p).semCasa ? ", sem a Casa" : ""}` : "a Casa, o próprio espaço e o de Pedro e Sophia"};
+}
+/* Muda o que um filho vê na Casa. Se o acesso dele já está ligado, a regra, o informe e a permissão mudam juntos, numa gravação só. */
+async function mudarRegra(q, muda){
+  const antes = plano(), c = JSON.parse(JSON.stringify(regraDe(q))); c.itens = c.itens || {}; c.cats = c.cats || {}; muda(c);
+  ["itens","cats"].forEach(k => { if (!temChave(c[k])) delete c[k]; }); ["semCasa","semEntradas","semPrevisao"].forEach(k => { if (!c[k]) delete c[k]; });
+  const [mS, pS] = await Promise.all([base.child("membros").get(), base.child("permissoes").get()]), membros = mS.val() || {}, perms = pS.val() || {};
+  dados[AREA_PLANO] = Object.assign({}, antes, {criancas: Object.assign({}, antes.criancas, {[q]: c})});
+  try {
+    const mud = {[`areas/${AREA_PLANO}/criancas/${q}`]: temChave(c) ? c : null, [`areas/${visaoDe(q)}`]: visaoDoFilho(q)};
+    Object.keys(membros).forEach(u => { const ac = acessoCombinado(membros[u].nome || ""), tem = perms[u] || {}; if (u === eu.uid || !ac || ac.pessoa !== q) return;
+      const daCasa = [AREA_VISAO, AREA_AVISOS, visaoDe(q), avisosDe(q), "casa", ...OCULTAS].concat(c.semCasa ? AREA_FAMILIA_INVEST : []);
+      if (tem[AREA_VISAO] || tem[visaoDe(q)] || c.semCasa) daCasa.forEach(a => { if ((tem[a] || null) !== (ac.perms[a] || null)) mud[`permissoes/${u}/${a}`] = ac.perms[a] || null; }); });
+    await base.update(mud);
+  } catch (e) { dados[AREA_PLANO] = antes; throw e; }
+  carregarPessoas();
+}
+/* As escolhas de um filho, no cartão dele em "Quem vê o quê". */
+const casasAbertas = new Set();
+function escolhasCasa(q){
+  const c = regraDe(q), cats = c.cats || {}, marca = (k, on, t) => `<label class="marca"><input type="checkbox" data-regra="${esc(k)}" data-filho="${q}" ${on ? "checked" : ""}> ${esc(t)}</label>`;
+  const its = Object.keys(c.itens || {}).map(k => { const n = k.indexOf("__"), a = k.slice(0, n), id = k.slice(n + 2), i = ((dados[a] || {}).lancamentos || {})[id]; return i && [k, i]; }).filter(Boolean);
+  return `<details data-casafilho="${q}" ${casasAbertas.has(q) ? "open" : ""}><summary>O que ${q} vê na Casa</summary>
+    ${marca("semCasa", !c.semCasa, "Aba Casa")}
+    ${c.semCasa ? `<div class="nota">${q} fica só com o próprio espaço e o de ${q === "Pedro" ? "Sophia" : "Pedro"}.</div>` : `${marca("semEntradas", !c.semEntradas, "Entradas da casa")}${marca("semPrevisao", !c.semPrevisao, "Contas que vão vencer")}
+    <details data-casafilho="${q}+" ${casasAbertas.has(q + "+") ? "open" : ""}><summary>Gastos por categoria${temChave(cats) ? ` (${Object.keys(cats).length} escondida${Object.keys(cats).length > 1 ? "s" : ""})` : ""}</summary>${GASTOS.concat(PESSOAL).map(k => marca("cat:" + k, !cats[k], k === PENDENTE ? "Sem categoria" : k)).join("")}</details>
+    ${its.length ? `<div class="muted" style="margin-top:10px;font-weight:600">Escondidos um a um</div>${its.map(([k, i]) => `<div class="linha"><span>${esc(limpa(i.descricao) || i.categoria)}<span class="muted" style="display:block">${diaMes(i.data)} · ${brl(i.valorCentavos)}</span></span><button type="button" class="sec small" data-volta="${esc(k)}" data-filho="${q}">Mostrar</button></div>`).join("")}` : ""}
+    <div class="nota">Para esconder um gasto só, abra o gasto em Movimentos. O que os filhos gastam nas contas deles continua à vista.</div>`}<div data-msgfilho="${q}"></div></details>`;
 }
 const comAcesso = (perms, x) => { const r = Object.assign({}, perms); Object.entries(x).forEach(([a, v]) => { if (v) r[a] = v; else delete r[a]; }); return r; };
 async function carregarPessoas(){
@@ -1513,15 +1598,16 @@ async function carregarPessoas(){
       .sort((x,y) => (catalogo[x].criadoEm||0) - (catalogo[y].criadoEm||0)).map(pid => PREFIXO_PROJETO + pid);
     const chaves = [].concat(...Object.keys(AREAS).map(a => a === "investimentos" ? [a, ...proj] : [a])).filter(a => mestre || !OCULTAS.includes(a));
     // A conta e o cartão do mestre são uma escolha só: nada, a cópia dos gastos, ou tudo.
-    const meus = perms[uid] || {}, comoVe = meus[AREA_VISAO] ? "gastos" : meus["conta-santander"] || meus.cartao ? "tudo" : "";
+    const meus = perms[uid] || {}, comoVe = meus[AREA_VISAO] || CRIANCAS.some(q => meus[visaoDe(q)]) ? "gastos" : meus["conta-santander"] || meus.cartao ? "tudo" : "";
     const ac = mestre ? null : acessoCombinado(m.nome || ""), primeiro = esc(String(m.nome || "a pessoa").split(" ")[0]);
+    const filho = ac && restrito(ac.pessoa) && CRIANCAS.includes(ac.pessoa) ? ac.pessoa : "", aVis = filho ? visaoDe(filho) : AREA_VISAO, aAv = filho ? avisosDe(filho) : AREA_AVISOS;
     const ligado = ac && ordenado(comAcesso(meus, ac.perms)) === ordenado(meus);
     const combinado = mestre ? "" : ac ? `<div class="nota">${ligado ? "Ligado: abre " : "Vai abrir "}${ac.texto}. As suas contas e a Empresa ficam fechadas.</div>
       <div class="row"><button type="button" class="sec" data-como="${esc(uid)}">Ver como ${primeiro}</button>${ligado ? "" : `<button type="button" data-liga="${esc(uid)}">Ligar</button>`}</div>` : `<button type="button" class="sec small" data-como="${esc(uid)}" style="margin-top:6px">Ver como ${primeiro}</button>`;
-    const bloco = mestre ? "" : `<div class="perm"><span>Conta e cartão do Alex</span><select data-visao="${esc(uid)}">${[["","Sem acesso"],["gastos","Só pela Casa"],["tudo","Tudo, com salário"]].map(([v, t]) => `<option value="${v}" ${v === comoVe ? "selected" : ""}>${t}</option>`).join("")}</select></div>
-      <div class="perm"><span>Avisar gastos para eu confirmar</span><select data-uid="${esc(uid)}" data-area="${AREA_AVISOS}"><option value="">Não</option><option value="editar" ${meus[AREA_AVISOS] ? "selected" : ""}>Sim</option></select></div>`;
+    const bloco = mestre ? "" : `<div class="perm"><span>Conta e cartão do Alex</span><select data-visao="${esc(uid)}" data-vis="${aVis}" data-av="${aAv}">${[["","Sem acesso"],["gastos","Só pela Casa"],["tudo","Tudo, com salário"]].map(([v, t]) => `<option value="${v}" ${v === comoVe ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+      <div class="perm"><span>Avisar gastos para eu confirmar</span><select data-uid="${esc(uid)}" data-area="${aAv}"><option value="">Não</option><option value="editar" ${meus[aAv] ? "selected" : ""}>Sim</option></select></div>`;
     let grupoAnt = "";
-    const linhas = chaves.map(a => {
+    const linhas = chaves.filter(a => !(filho && a === "casa")).map(a => {
       const atual = (perms[uid] || {})[a] || "";
       const g = ehAreaProjeto(a) ? "Família" : grupoDe(a);
       const tit = g !== grupoAnt ? `<div class="muted" style="margin:14px 0 2px;font-weight:600">${esc(g)}</div>` : "";
@@ -1534,10 +1620,16 @@ async function carregarPessoas(){
         </select></div>`;
     }).join("");
     return `<div class="card"><h2>${esc(m.nome || "Sem nome")}${mestre ? " (você)" : ""}</h2>
-      <div class="muted">${esc(m.email || "")}</div>${combinado}${mestre ? linhas : `<details><summary>Ajustar conta por conta</summary>${bloco}${linhas}</details>`}
+      <div class="muted">${esc(m.email || "")}</div>${combinado}${ac && CRIANCAS.includes(ac.pessoa) ? escolhasCasa(ac.pessoa) : ""}${mestre ? linhas : `<details><summary>Ajustar conta por conta</summary>${bloco}${linhas}</details>`}
       ${mestre ? "" : `<button class="small danger" style="margin-top:10px" data-rm="${esc(uid)}">Remover pessoa</button>`}</div>`;
   }).join("");
-  $("listaPessoas").innerHTML = html;
+  // Filho que ainda não entrou no app: as escolhas já podem ficar prontas.
+  const faltam = CRIANCAS.filter(q => !Object.keys(membros).some(u => u !== eu.uid && (acessoCombinado(membros[u].nome || "") || {}).pessoa === q));
+  $("listaPessoas").innerHTML = html + faltam.map(q => `<div class="card"><h2>${q}</h2><div class="nota">Ainda não entrou no app. Você já pode escolher o que ${q} vai ver.</div><button type="button" class="sec" data-como="" data-nome="${q}">Ver como ${q}</button>${escolhasCasa(q)}</div>`).join("");
+  $("listaPessoas").querySelectorAll("[data-casafilho]").forEach(d => d.ontoggle = () => d.open ? casasAbertas.add(d.dataset.casafilho) : casasAbertas.delete(d.dataset.casafilho));
+  const muda = async (el, q, f) => { el.disabled = true; try { await mudarRegra(q, f); } catch (e) { el.disabled = false; if (el.type === "checkbox") el.checked = !el.checked; msg($("listaPessoas").querySelector(`[data-msgfilho="${q}"]`), "Não deu para salvar. Confira a internet.", "err"); } };
+  $("listaPessoas").querySelectorAll("[data-regra]").forEach(el => el.onchange = () => { const k = el.dataset.regra, on = el.checked; muda(el, el.dataset.filho, c => { if (k.startsWith("cat:")) { if (on) delete c.cats[k.slice(4)]; else c.cats[k.slice(4)] = true; } else c[k] = !on; }); });
+  $("listaPessoas").querySelectorAll("[data-volta]").forEach(b => b.onclick = () => muda(b, b.dataset.filho, c => { delete c.itens[b.dataset.volta]; }));
 
   $("listaPessoas").querySelectorAll("select[data-uid]").forEach(s => s.onchange = async () => {
     const ref = base.child(`permissoes/${s.dataset.uid}/${s.dataset.area}`);
@@ -1545,15 +1637,15 @@ async function carregarPessoas(){
     catch (e) { alert("Não deu para mudar a permissão."); carregarPessoas(); }
   });
   $("listaPessoas").querySelectorAll("[data-visao]").forEach(s => s.onchange = async () => {
-    const v = s.value, p = "permissoes/" + s.dataset.visao + "/", mud = {[p + "conta-santander"]: v === "tudo" ? "ver" : null, [p + "cartao"]: v === "tudo" ? "ver" : null, [p + AREA_VISAO]: v === "gastos" ? "ver" : null};
-    if (v === "gastos") mud[p + AREA_AVISOS] = "editar";
+    const v = s.value, vis = s.dataset.vis, p = "permissoes/" + s.dataset.visao + "/", mud = {[p + "conta-santander"]: v === "tudo" ? "ver" : null, [p + "cartao"]: v === "tudo" ? "ver" : null, [p + vis]: v === "gastos" ? "ver" : null};
+    if (v === "gastos") mud[p + s.dataset.av] = "editar";
     try { await base.update(mud); } catch (e) { alert("Não deu para mudar a permissão."); }
     carregarPessoas();
   });
-  $("listaPessoas").querySelectorAll("[data-como]").forEach(b => b.onclick = () => { const u = b.dataset.como, n = (membros[u] || {}).nome || "essa pessoa", ac = acessoCombinado(n); verComo(n.split(" ")[0], ac ? comAcesso(perms[u] || {}, ac.perms) : perms[u] || {}); });
+  $("listaPessoas").querySelectorAll("[data-como]").forEach(b => b.onclick = () => { const u = b.dataset.como, n = b.dataset.nome || (membros[u] || {}).nome || "essa pessoa", ac = acessoCombinado(n); verComo(n.split(" ")[0], ac ? comAcesso(perms[u] || {}, ac.perms) : perms[u] || {}); });
   $("listaPessoas").querySelectorAll("[data-liga]").forEach(b => b.onclick = async () => {
     const u = b.dataset.liga, ac = acessoCombinado((membros[u] || {}).nome || ""), mud = {}; Object.entries(ac.perms).forEach(([a, v]) => mud[`permissoes/${u}/${a}`] = v);
-    b.disabled = true; try { await base.child("areas/" + AREA_VISAO).update(montarVisao()); await base.update(mud); } catch (e) { alert("Não deu para mudar a permissão."); }
+    b.disabled = true; try { await base.child("areas/" + AREA_VISAO).update(montarVisao()); if (CRIANCAS.includes(ac.pessoa)) mud[`areas/${visaoDe(ac.pessoa)}`] = visaoDoFilho(ac.pessoa); await base.update(mud); } catch (e) { alert("Não deu para mudar a permissão."); }
     carregarPessoas();
   });
   $("listaPessoas").querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => {

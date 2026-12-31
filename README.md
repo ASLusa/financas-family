@@ -69,6 +69,13 @@ Android, no Chrome: menu ⋮ > Instalar app. iPhone, no Safari: Compartilhar > A
 - "Devolução de empréstimo" não é entrada. Só a parte marcada como usada na casa conta como dinheiro para gastar.
 - `reservaExtras: false` tira 13º e férias da conta da reserva.
 
+## O que cada filho não vê na Casa
+- Mais > Quem vê o quê, no cartão do Pedro ou da Sophia: aba Casa inteira, entradas, contas a vencer e gastos por categoria. Um gasto só: abrir em Movimentos e marcar "Esconder". Fica em `plano/criancas/{Pedro|Sophia}`.
+- Sem nenhuma escolha, o filho lê o mesmo informe de todos (`visao-casa`). Com alguma, passa a ler só `visao-pedro` ou `visao-sophia`, escrito pelo app do mestre já sem o que está escondido, e avisa gastos em `avisos-pedro` ou `avisos-sophia`. O login dele perde a leitura de `visao-casa`, `avisos` e `casa`. As regras do banco não mudaram.
+- Esconder uma parcela esconde a compra toda; esconder o pagamento de uma conta fixa esconde a conta e a previsão dela.
+- Com gasto escondido, a tela do filho diz "Gastos mostrados", porque a soma não é a da casa, e o limite não aparece.
+- Se o acesso já está ligado, a permissão muda na mesma gravação da escolha. Trazer a aba Casa de volta pede "Ligar".
+
 ## Abertura do app
 - "Carregando…" aparece desde o início. Depois de 10 segundos sem resposta, ou em caso de erro, aparece um aviso com "Tentar de novo". Isso fica num script próprio, antes do Firebase, e funciona mesmo se o resto não carregar.
 - Banco sem resposta não é tratado como falta de acesso. Erro numa tela mostra o aviso só nela.
